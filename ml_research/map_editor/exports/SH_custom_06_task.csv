@@ -1,6 +1,6 @@
 task_id,start_point,end_point,priority,remaining_time
 Dragon-1,Dragon,Chongqing,Normal,None
-Monkey-1,Monkey,Beijing,Normal,None
+Monkey-1,Monkey,Beijing,Urgent,286
 Horse-1,Horse,Xiamen,Normal,None
 Rabbit-1,Rabbit,Nanjing,Normal,None
 Horse-2,Horse,Dalian,Normal,None
@@ -19,13 +19,13 @@ Tiger-2,Tiger,Dalian,Normal,None
 Rabbit-3,Rabbit,Hangzhou,Normal,None
 Horse-5,Horse,Dalian,Normal,None
 Ox-5,Ox,Wuhan,Normal,None
-Horse-6,Horse,Xiamen,Normal,None
+Horse-6,Horse,Xiamen,Urgent,145
 Rabbit-4,Rabbit,Hangzhou,Normal,None
 Dragon-4,Dragon,Shenzhen,Normal,None
 Monkey-3,Monkey,Shanghai,Normal,None
 Tiger-3,Tiger,Urumqi,Normal,None
 Monkey-4,Monkey,Changsha,Normal,None
-Horse-7,Horse,Kunming,Normal,None
+Horse-7,Horse,Kunming,Urgent,197
 Ox-6,Ox,Beijing,Normal,None
 Dragon-5,Dragon,Xiamen,Normal,None
 Monkey-5,Monkey,Suzhou,Normal,None
@@ -34,7 +34,7 @@ Monkey-6,Monkey,Changsha,Normal,None
 Tiger-4,Tiger,Xiamen,Normal,None
 Monkey-7,Monkey,Shanghai,Normal,None
 Dragon-6,Dragon,Dalian,Normal,None
-Ox-7,Ox,Wuhan,Normal,None
+Ox-7,Ox,Wuhan,Urgent,347
 Tiger-5,Tiger,Tianjin,Normal,None
 Monkey-8,Monkey,Hangzhou,Normal,None
 Horse-9,Horse,Shenzhen,Normal,None
@@ -46,10 +46,10 @@ Rabbit-6,Rabbit,Nanjing,Normal,None
 Dragon-7,Dragon,Chongqing,Normal,None
 Monkey-10,Monkey,Shanghai,Normal,None
 Horse-12,Horse,Shenzhen,Normal,None
-Rabbit-7,Rabbit,Suzhou,Normal,None
-Horse-13,Horse,Dalian,Normal,None
+Rabbit-7,Rabbit,Suzhou,Urgent,357
+Horse-13,Horse,Dalian,Urgent,318
 Ox-8,Ox,Beijing,Normal,None
-Dragon-8,Dragon,Tianjin,Normal,None
+Dragon-8,Dragon,Tianjin,Urgent,285
 Monkey-11,Monkey,Beijing,Normal,None
 Dragon-9,Dragon,Kunming,Normal,None
 Ox-9,Ox,Guangzhou,Normal,None
@@ -66,7 +66,7 @@ Ox-13,Ox,Changsha,Normal,None
 Dragon-13,Dragon,Dalian,Normal,None
 Rabbit-9,Rabbit,Beijing,Normal,None
 Dragon-14,Dragon,Kunming,Normal,None
-Monkey-12,Monkey,Changsha,Normal,None
+Monkey-12,Monkey,Changsha,Urgent,329
 Dragon-15,Dragon,Chongqing,Normal,None
 Ox-14,Ox,Guangzhou,Normal,None
 Tiger-7,Tiger,Tianjin,Normal,None
@@ -77,7 +77,7 @@ Dragon-16,Dragon,Urumqi,Normal,None
 Rabbit-10,Rabbit,Nanjing,Normal,None
 Tiger-9,Tiger,Chongqing,Normal,None
 Ox-16,Ox,Changsha,Normal,None
-Horse-15,Horse,Urumqi,Normal,None
+Horse-15,Horse,Urumqi,Urgent,244
 Monkey-14,Monkey,Beijing,Normal,None
 Dragon-17,Dragon,Kunming,Normal,None
 Rabbit-11,Rabbit,Hangzhou,Normal,None
@@ -86,8 +86,8 @@ Ox-17,Ox,Shanghai,Normal,None
 Tiger-10,Tiger,Kunming,Normal,None
 Rabbit-12,Rabbit,Shanghai,Normal,None
 Horse-16,Horse,Tianjin,Normal,None
-Monkey-15,Monkey,Suzhou,Normal,None
-Dragon-19,Dragon,Xiamen,Normal,None
+Monkey-15,Monkey,Suzhou,Urgent,306
+Dragon-19,Dragon,Xiamen,Urgent,362
 Monkey-16,Monkey,Changsha,Normal,None
 Dragon-20,Dragon,Urumqi,Normal,None
 Monkey-17,Monkey,Beijing,Normal,None
@@ -98,4 +98,4 @@ Ox-18,Ox,Nanjing,Normal,None
 Tiger-12,Tiger,Shenzhen,Normal,None
 Monkey-18,Monkey,Hangzhou,Normal,None
 Dragon-21,Dragon,Chongqing,Normal,None
-Ox-19,Ox,Suzhou,Normal,None
+Ox-19,Ox,Suzhou,Urgent,286

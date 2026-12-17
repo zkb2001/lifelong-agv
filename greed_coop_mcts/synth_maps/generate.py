@@ -2,8 +2,9 @@
 
 Pickup stations are FIXED (SH canonical left/right wall pads). Obstacles,
 dropoffs, and AGV homes are randomized under strict geometric validity:
-  - single free-space connected component (no islands)
-  - every AGV reachable from the free component
+  - station centers (pickup + dropoff) are NEVER road cells
+  - single ROAD connected component (walls ∪ stations as blocked)
+  - every AGV + every pickup door + ≥1 unload pad per dropoff in that component
   - dropoffs not fully boxed (at least one open 4-neighbor)
   - left pickups: cell immediately to the right is free of obstacle/dropoff
   - right pickups: cell immediately to the left is free of obstacle/dropoff
@@ -130,6 +131,16 @@ def _add_block(blocked: Set[Cell], cells: List[Cell], protected: Set[Cell]) -> N
             blocked.add(c)
 
 
+def _pickup_door(p: dict) -> Cell:
+    """Road approach cell for a wall pickup (station center itself is not road)."""
+    x, y = int(p["x"]), int(p["y"])
+    if x == 1:
+        return (2, y)
+    if x == HI:
+        return (HI - 1, y)
+    return (x, y)
+
+
 def _pickup_approach_ok(pickups: List[dict], forbidden: Set[Cell]) -> bool:
     """Left wall: +x free of obstacle/dropoff; right wall: -x free."""
     for p in pickups:
@@ -160,6 +171,18 @@ def _dropoffs_not_boxed(
     return True
 
 
+def _unload_pads(dropoffs: List[dict], road_blocked: Set[Cell]) -> List[Cell]:
+    """One legal unload pad per dropoff (neighbor not wall/station)."""
+    pads: List[Cell] = []
+    for d in dropoffs:
+        c = (int(d["x"]), int(d["y"]))
+        opens = [n for n in _neighbors(c) if n not in road_blocked]
+        if not opens:
+            return []
+        pads.append(opens[0])
+    return pads
+
+
 def _single_component(blocked: Set[Cell], seeds: List[Cell]) -> Optional[Set[Cell]]:
     """All free cells must form one connected component containing every seed."""
     free = _all_free(blocked)
@@ -179,6 +202,46 @@ def _single_component(blocked: Set[Cell], seeds: List[Cell]) -> Optional[Set[Cel
         if s not in reach:
             return None
     return reach
+
+
+def _carve_tunnel(blocked: Set[Cell], a: Cell, b: Cell) -> None:
+    """Clear obstacles along manhattan path a→b (never removes station cells)."""
+    x, y = a
+    tx, ty = b
+    while (x, y) != (tx, ty):
+        if x < tx:
+            x += 1
+        elif x > tx:
+            x -= 1
+        elif y < ty:
+            y += 1
+        else:
+            y -= 1
+        blocked.discard((x, y))
+
+
+def _road_ok(
+    pickups: List[dict],
+    dropoffs: List[dict],
+    blocked: Set[Cell],
+    stations: Set[Cell],
+    agv_cells: Optional[List[Cell]] = None,
+) -> bool:
+    """True iff road (walls∪stations blocked) is one component covering services/AGVs."""
+    road_blocked = set(blocked) | set(stations)
+    doors = [_pickup_door(p) for p in pickups]
+    if any(d in road_blocked for d in doors):
+        return False
+    pads = _unload_pads(dropoffs, road_blocked)
+    if len(pads) != len(dropoffs):
+        return False
+    seeds: List[Cell] = list(doors) + list(pads)
+    if agv_cells:
+        for c in agv_cells:
+            if c in road_blocked:
+                return False
+            seeds.append(c)
+    return _single_component(road_blocked, seeds) is not None
 
 
 def _fingerprint(
@@ -201,7 +264,7 @@ def _validate_layout(
     drop_cells = {(int(d["x"]), int(d["y"])) for d in dropoffs}
     stations = pick_cells | drop_cells
 
-    # Pads themselves must not be obstacles.
+    # Station centers must not sit on obstacles (they are landmarks, not road).
     if any(c in blocked for c in stations):
         return False
 
@@ -219,11 +282,8 @@ def _validate_layout(
     if len(set(agv_cells)) != len(agv_cells):
         return False
 
-    seeds = list(pick_cells) + list(drop_cells) + agv_cells
-    reach = _single_component(blocked, seeds)
-    if reach is None:
-        return False
-    return True
+    # Road connectivity with station no-step.
+    return _road_ok(pickups, dropoffs, blocked, stations, agv_cells)
 
 
 def generate_one(
@@ -361,53 +421,11 @@ def generate_one(
 
     blocked = seal_ghost_border(blocked)
 
-    # Connectivity repair: carve manhattan tunnels from first pickup to every station.
-    seed = (pickups[0]["x"], pickups[0]["y"])
-    reach = _bfs_reachable(seed, blocked)
-    for st in stations:
-        if st in reach:
-            continue
-        x, y = seed
-        tx, ty = st
-        while (x, y) != (tx, ty):
-            if x < tx:
-                x += 1
-            elif x > tx:
-                x -= 1
-            elif y < ty:
-                y += 1
-            else:
-                y -= 1
-            blocked.discard((x, y))
-        reach = _bfs_reachable(seed, blocked)
-
-    # Clear islands by flooding and removing unreachable free cells → obstacles
-    # (better: carve to merge). Prefer carving from reach into orphan pockets.
-    free = _all_free(blocked)
-    if reach != free:
-        orphans = free - reach
-        for oc in list(orphans):
-            # tunnel orphan → seed
-            x, y = oc
-            tx, ty = seed
-            while (x, y) != (tx, ty):
-                if x < tx:
-                    x += 1
-                elif x > tx:
-                    x -= 1
-                elif y < ty:
-                    y += 1
-                else:
-                    y -= 1
-                blocked.discard((x, y))
-            reach = _bfs_reachable(seed, blocked)
-            free = _all_free(blocked)
-            if reach == free:
-                break
-
-    # Ensure dropoff open neighbor after obstacle placement
+    # Ensure pickup doors + ≥1 unload pad clear before road connectivity repair.
+    for p in pickups:
+        blocked.discard(_pickup_door(p))
     for d in dropoffs:
-        c = (d["x"], d["y"])
+        c = (int(d["x"]), int(d["y"]))
         hard = blocked | stations
         if not any(n not in hard for n in _neighbors(c)):
             for n in _neighbors(c):
@@ -415,12 +433,29 @@ def generate_one(
                     blocked.discard(n)
                     break
 
-    # Ensure pickup approach clear of obstacles (dropoffs already barred via used)
-    for p in pickups:
-        x, y = p["x"], p["y"]
-        approach = (2, y) if x == 1 else ((HI - 1, y) if x == HI else None)
-        if approach is not None:
-            blocked.discard(approach)
+    # Road connectivity repair (stations never traversable).
+    road_blocked = set(blocked) | set(stations)
+    seed = _pickup_door(pickups[0])
+    service: List[Cell] = [_pickup_door(p) for p in pickups]
+    service.extend(_unload_pads(dropoffs, road_blocked))
+    reach = _bfs_reachable(seed, road_blocked)
+    for tgt in service:
+        if tgt in reach or tgt in road_blocked:
+            continue
+        _carve_tunnel(blocked, seed, tgt)
+        road_blocked = set(blocked) | set(stations)
+        reach = _bfs_reachable(seed, road_blocked)
+
+    # Merge road orphans (free road cells outside the seed component).
+    free_road = _all_free(road_blocked)
+    if reach != free_road:
+        for oc in list(free_road - reach):
+            _carve_tunnel(blocked, oc, seed)
+            road_blocked = set(blocked) | set(stations)
+            reach = _bfs_reachable(seed, road_blocked)
+            free_road = _all_free(road_blocked)
+            if reach == free_road:
+                break
 
     def _interior_obs_count() -> int:
         return sum(
@@ -449,13 +484,13 @@ def generate_one(
             drop_open.add(keep)
             densify_guard.add(keep)
 
-    seed = (pickups[0]["x"], pickups[0]["y"])
+    seed = _pickup_door(pickups[0])
     for _ in range(5000):
         cur = _interior_obs_count()
         if cur >= target_obs:
             break
         c = (rng.randint(LEGAL_MIN, HI), rng.randint(LEGAL_MIN, HI))
-        if c in densify_guard or c in blocked:
+        if c in densify_guard or c in blocked or c in stations:
             continue
         blocked.add(c)
         if not _pickup_approach_ok(pickups, blocked | drop_cells):
@@ -464,9 +499,7 @@ def generate_one(
         if not _dropoffs_not_boxed(dropoffs, blocked, stations):
             blocked.discard(c)
             continue
-        reach = _bfs_reachable(seed, blocked)
-        free_now = _all_free(blocked)
-        if reach != free_now or any(st not in reach for st in stations):
+        if not _road_ok(pickups, dropoffs, blocked, stations):
             blocked.discard(c)
             continue
 
@@ -497,8 +530,9 @@ def generate_one(
         n_agvs = min(30, max(n_agvs, k_tbc + max(2, int(0.25 * k_tbc + 1))))
         idle = (n_agvs - k_tbc) / max(1, n_agvs)
 
-    # Place AGVs on free top/bottom rows inside the connected component.
-    reach = _bfs_reachable(seed, blocked)
+    # Place AGVs on free top/bottom rows inside the ROAD component.
+    road_blocked = set(blocked) | set(stations)
+    reach = _bfs_reachable(seed, road_blocked)
     agvs: List[dict] = []
     home_used: Set[Cell] = set()
     for i in range(n_agvs):
@@ -508,7 +542,7 @@ def generate_one(
             y = 1 if i % 2 == 0 else HI
             x = rng.randint(2, HI - 1)
             c = (x, y)
-            if c in blocked or c in stations or c in home_used:
+            if c in road_blocked or c in home_used:
                 continue
             if c not in reach:
                 continue
@@ -518,8 +552,8 @@ def generate_one(
             placed = True
             break
         if not placed:
-            # fall back: any free reachable cell
-            candidates = [c for c in reach if c not in stations and c not in home_used]
+            # fall back: any free reachable road cell
+            candidates = [c for c in reach if c not in home_used]
             if not candidates:
                 return None
             c = rng.choice(candidates)
@@ -538,11 +572,17 @@ def generate_one(
 
 
     tasks = []
+    n_urgent = max(1, int(round(0.12 * 100)))
+    urg_slots = set(rng.sample(range(100), n_urgent))
     for t in range(100):
         sp = rng.choice(pick_names)
         ep = rng.choice(drop_names)
         cnt = sum(1 for row in tasks if row[1] == sp) + 1
-        tasks.append((f"{sp}-{cnt}", sp, ep, "Normal", "None"))
+        if t in urg_slots:
+            rt = int(120 + rng.randint(0, 280))
+            tasks.append((f"{sp}-{cnt}", sp, ep, "Urgent", rt))
+        else:
+            tasks.append((f"{sp}-{cnt}", sp, ep, "Normal", "None"))
 
     sid = f"SYN_{map_idx:05d}"
     obstacles = sorted(blocked)

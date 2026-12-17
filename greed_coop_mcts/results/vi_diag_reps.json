@@ -1,0 +1,76 @@
+[
+  {
+    "id": "SYN_10428",
+    "done": 8,
+    "sim": 2020,
+    "wall": 90.06,
+    "serial_on": 0,
+    "serial_off": 0,
+    "tube_squat": 0,
+    "rotate": 0,
+    "max_done_seen": 8,
+    "last_dbg": [],
+    "k0_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=7 d0=1 neural=True",
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=0 pack=106 near_pad_deg2=64 n=18"
+  },
+  {
+    "id": "SYN_10044",
+    "done": 16,
+    "sim": 2844,
+    "wall": 90.05,
+    "serial_on": 0,
+    "serial_off": 0,
+    "tube_squat": 0,
+    "rotate": 0,
+    "max_done_seen": 16,
+    "last_dbg": [],
+    "k0_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=9 d0=4 neural=True",
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=0 pack=105 near_pad_deg2=72 n=13"
+  },
+  {
+    "id": "SYN_10803",
+    "done": 99,
+    "sim": 6002,
+    "wall": 90.02,
+    "serial_on": 0,
+    "serial_off": 0,
+    "tube_squat": 0,
+    "rotate": 0,
+    "max_done_seen": 99,
+    "last_dbg": [],
+    "k0_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=10 d0=4 neural=True",
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=0 pack=98 near_pad_deg2=66 n=15"
+  },
+  {
+    "id": "SYN_10020",
+    "done": 84,
+    "sim": 6269,
+    "wall": 90.03,
+    "serial_on": 0,
+    "serial_off": 0,
+    "tube_squat": 0,
+    "rotate": 0,
+    "max_done_seen": 84,
+    "last_dbg": [],
+    "k0_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=10 d0=4 neural=True",
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=0 pack=101 near_pad_deg2=53 n=13"
+  },
+  {
+    "id": "SYN_10594",
+    "done": 32,
+    "sim": 9823,
+    "wall": 90.01,
+    "serial_on": 37,
+    "serial_off": 36,
+    "tube_squat": 36,
+    "rotate": 0,
+    "max_done_seen": 32,
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Hound pos=(14, 6) goal=(15, 7) path=2 stuck=96 since_unload=99 ttl=0 moved=Smokescreen on_pad=0 pad_who=None nxt_who=Smokescreen st=(15, 8) st_who=None pads=[(15, 7)] dest=Changsha carry=True n_carry=3 done=32/100",
+      "[greed_coop] serial-dbg lead=Hound pos=(14, 6) goal=(15, 7) path=2 stuck=98 since_unload=99 ttl=0 moved=Smokescreen on_pad=0 pad_who=Smokescreen nxt_who=None st=(15, 8) st_who=None pads=[(15, 7)] dest=Changsha carry=True n_carry=3 done=32/100",
+      "[greed_coop] serial-dbg lead=Hound pos=(14, 6) goal=(15, 7) path=2 stuck=146 since_unload=149 ttl=0 moved=Smokescreen on_pad=0 pad_who=Smokescreen nxt_who=None st=(15, 8) st_who=None pads=[(15, 7)] dest=Changsha carry=True n_carry=3 done=32/100"
+    ],
+    "k0_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=3 d0=1 neural=True",
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=157 near_pad_deg2=95 n=11"
+  }
+]

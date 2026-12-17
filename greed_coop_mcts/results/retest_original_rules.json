@@ -1,0 +1,49 @@
+{
+  "rows": [
+    {
+      "slot": 3,
+      "done": 100,
+      "total": 100,
+      "sim": 4049,
+      "wall": 31.79,
+      "ok": true,
+      "pulse": 0
+    },
+    {
+      "slot": 10,
+      "done": 100,
+      "total": 100,
+      "sim": 2922,
+      "wall": 21.78,
+      "ok": true,
+      "pulse": 0
+    },
+    {
+      "slot": 11,
+      "done": 100,
+      "total": 100,
+      "sim": 3447,
+      "wall": 71.18,
+      "ok": true,
+      "pulse": 80
+    },
+    {
+      "slot": 12,
+      "done": 100,
+      "total": 100,
+      "sim": 1569,
+      "wall": 29.64,
+      "ok": true,
+      "pulse": 31
+    },
+    {
+      "slot": 17,
+      "done": 66,
+      "total": 100,
+      "sim": 15000,
+      "wall": 216.85,
+      "ok": true,
+      "pulse": 0
+    }
+  ]
+}

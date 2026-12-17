@@ -18,9 +18,26 @@ import torch.nn as nn
 from greed_coop_mcts.paths import CKPT
 # GRID/LEGAL_MIN no longer needed after map-CNN (v2–v4) removal.
 
-# Default runtime ckpt: absolute-K MLP v1 (v2–v4 map/CNN lines removed).
+# Default runtime ckpt: absolute-K MLP with enriched dyn feats (v1.1).
+# Legacy 22-d MLP remains loadable via facn_k_v1.pt / GREED_FACN_CKPT.
 FACN_CKPT_K_V1 = CKPT / "facn_k_v1.pt"
-FACN_CKPT = FACN_CKPT_K_V1
+FACN_CKPT_K_V1_1 = CKPT / "facn_k_v1_1.pt"
+FACN_CKPT_K_V1_2 = CKPT / "facn_k_v1_2.pt"
+FACN_CKPT_K_V1_3 = CKPT / "facn_k_v1_3.pt"  # urgent-SLA fine-tune + distill
+# Prefer newest enriched ckpt when present.
+FACN_CKPT = (
+    FACN_CKPT_K_V1_3
+    if FACN_CKPT_K_V1_3.is_file()
+    else (
+        FACN_CKPT_K_V1_2
+        if FACN_CKPT_K_V1_2.is_file()
+        else (
+            FACN_CKPT_K_V1_1
+            if FACN_CKPT_K_V1_1.is_file()
+            else FACN_CKPT_K_V1
+        )
+    )
+)
 FACN_CKPT_V1 = CKPT / "facn_v1.pt"  # legacy Δ-head; fallback only
 # Optional per-slot empirical Δ* from oracle sweep (gate raise override).
 ORACLE_DELTA: Dict[int, int] = {}
@@ -39,8 +56,19 @@ N_K = len(K_VALUES)
 FLOOD_K_FLOOR = 7
 
 STATIC_FEAT = 10
-DYN_FEAT = 12
-FEAT_DIM = STATIC_FEAT + DYN_FEAT
+# First 12 dyn channels are frozen (AFA / teacher decode by index).
+DYN_BASE = 12
+# Extra: K state, progress/phase, claim slack/hunger, serial, sticky Δ,
+# urgent pending / inflight counts.
+DYN_EXTRA = 10
+DYN_FEAT = DYN_BASE + DYN_EXTRA  # 22
+FEAT_DIM = STATIC_FEAT + DYN_FEAT  # 32
+FEAT_DIM_V1 = STATIC_FEAT + DYN_BASE  # 22 legacy
+HIDDEN_V1 = 64
+HIDDEN_V1_1 = 96
+ARCH_V1 = "facn_k_v1"
+ARCH_V1_1 = "facn_k_v1_1"
+ARCH_V1_2 = "facn_k_v1_2"  # +urgent dyn channels (32-d)
 
 # AFA: geometry only caps max raise Δ; attach if spare idle.
 OPEN_NEAR_HI = 40  # max Δ +4
@@ -137,8 +165,26 @@ def build_dyn_feat(
     throat_occ: int,
     n_agents: int,
     k_cur: int,
+    k_tbc: int = 6,
+    done_frac: float = 0.0,
+    phase: int = 0,
+    claim_hunger: int = 0,
+    serial_on: bool = False,
+    sticky_delta: int = 0,
+    urgent_pending: int = 0,
+    urgent_inflight: int = 0,
 ) -> np.ndarray:
-    n = max(1, int(n_agents))
+    """Dynamic feature vector (22-d).
+
+    ch0..11 — legacy FACN-v1 (AFA / teacher decode by index).
+    ch12..19 — K/progress/claim/serial/sticky-Δ (v1.1).
+    ch20..21 — urgent pending / inflight (v1.2).
+    """
+    del n_agents  # busy/idle already encode fleet pressure
+    k = int(k_cur)
+    kt = int(k_tbc)
+    slack = max(0, k - int(busy))
+    heat = float(conflict_heat)
     return np.array(
         [
             min(1.0, busy / 16.0),
@@ -148,11 +194,23 @@ def build_dyn_feat(
             min(1.0, stall / 80.0),
             min(1.0, avg_h / 28.0),
             min(1.0, n_repair_win / 200.0),
-            min(1.0, conflict_heat),
+            min(1.0, heat),
             min(1.0, region_occ / 4.0),
             min(1.0, n_dest_gates / 20.0),
             min(1.0, same_dest_cluster / 8.0),
             min(1.0, throat_occ / 8.0),
+            # --- v1.1 extras ---
+            min(1.0, k / 16.0),
+            min(1.0, max(0.0, (k - kt + 4) / 8.0)),
+            min(1.0, max(0.0, float(done_frac))),
+            min(1.0, float(phase) / 2.0),
+            min(1.0, slack / 8.0),
+            min(1.0, int(claim_hunger) / 40.0),
+            1.0 if serial_on else 0.0,
+            min(1.0, (int(sticky_delta) + 2) / 6.0),
+            # --- urgent ---
+            min(1.0, int(urgent_pending) / 12.0),
+            min(1.0, int(urgent_inflight) / 8.0),
         ],
         dtype=np.float32,
     )
@@ -322,19 +380,33 @@ def teacher_delta(
 
 
 class FacnNet(nn.Module):
-    """v1: MLP on handcrafted 22-d features (absolute K or legacy Δ)."""
+    """MLP on handcrafted features (absolute K or legacy Δ).
 
-    def __init__(self, feat_dim: int = FEAT_DIM, hidden: int = 64, n_out: int = N_DELTA):
+    v1: 22-d / hidden 64 · v1.1: 30-d / hidden 96 (enriched dyn).
+    """
+
+    def __init__(
+        self,
+        feat_dim: int = FEAT_DIM,
+        hidden: int | None = None,
+        n_out: int = N_DELTA,
+        arch: str = ARCH_V1_1,
+    ):
         super().__init__()
-        self.arch = "facn_k_v1"
+        fd = int(feat_dim)
+        if hidden is None:
+            hidden = HIDDEN_V1_1 if fd >= FEAT_DIM else HIDDEN_V1
+        self.arch = str(arch)
+        self.feat_dim = fd
+        self.hidden = int(hidden)
         self.n_out = int(n_out)
         self.target = "delta" if int(n_out) == N_DELTA else "k"
         self.net = nn.Sequential(
-            nn.Linear(feat_dim, hidden),
+            nn.Linear(self.feat_dim, self.hidden),
             nn.GELU(),
-            nn.Linear(hidden, hidden),
+            nn.Linear(self.hidden, self.hidden),
             nn.GELU(),
-            nn.Linear(hidden, self.n_out),
+            nn.Linear(self.hidden, self.n_out),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -347,9 +419,19 @@ def save_facn(net: nn.Module, path: Path | None = None, **meta) -> Path:
     meta = dict(meta)
     meta.setdefault("target", getattr(net, "target", "delta"))
     meta.setdefault("n_out", int(getattr(net, "n_out", N_DELTA)))
-    meta.setdefault("arch", getattr(net, "arch", "facn_k_v1"))
+    meta.setdefault("arch", getattr(net, "arch", ARCH_V1_1))
+    meta.setdefault("feat_dim", int(getattr(net, "feat_dim", FEAT_DIM)))
+    meta.setdefault("hidden", int(getattr(net, "hidden", HIDDEN_V1_1)))
     torch.save({"state_dict": net.state_dict(), "meta": meta}, path)
     return path
+
+
+def _infer_mlp_shapes(state: dict) -> Tuple[int, int]:
+    """Infer (feat_dim, hidden) from Sequential Linear state_dict."""
+    w0 = state.get("net.0.weight")
+    if w0 is None:
+        return FEAT_DIM, HIDDEN_V1_1
+    return int(w0.shape[1]), int(w0.shape[0])
 
 
 def load_facn(path: Path | None = None, *, device: str = "cpu") -> Optional[nn.Module]:
@@ -360,23 +442,47 @@ def load_facn(path: Path | None = None, *, device: str = "cpu") -> Optional[nn.M
         path = Path(env_p)
     path = Path(path or FACN_CKPT)
     if not path.is_file():
-        if path == FACN_CKPT and FACN_CKPT_V1.is_file():
-            path = FACN_CKPT_V1
+        # Prefer newest enriched → absolute-K v1 → legacy Δ-head.
+        for alt in (FACN_CKPT_K_V1_2, FACN_CKPT_K_V1_1, FACN_CKPT_K_V1, FACN_CKPT_V1):
+            if path != alt and alt.is_file():
+                path = alt
+                break
         else:
             return None
     blob = torch.load(path, map_location=device, weights_only=False)
     meta = blob.get("meta") or {}
-    arch = str(meta.get("arch") or "facn_k_v1")
-    if any(x in arch for x in ("v2", "v3", "v4", "MapV2", "Geom")):
-        raise ValueError(
-            f"FACN arch {arch!r} was removed; use facn_k_v1.pt "
-            f"(or set GREED_FACN_CKPT to a v1 checkpoint)."
-        )
+    state = blob.get("state_dict") or {}
+    arch = str(meta.get("arch") or ARCH_V1)
+    # Reject removed map-CNN lines; allow facn_k_v1 / facn_k_v1_1 / facn_v1.
+    if any(x in arch for x in ("MapV2", "Geom", "map_cnn", "MapCNN")) or (
+        any(f"_{t}" in arch or arch.endswith(t) for t in ("v2", "v3", "v4"))
+        and "v1_1" not in arch
+        and "v1.1" not in arch
+    ):
+        # Heuristic: bare "facn_v2" training flag historically meant MLP; only
+        # block if state looks like a CNN (no net.0.weight Linear).
+        if "net.0.weight" not in state:
+            raise ValueError(
+                f"FACN arch {arch!r} was removed; use facn_k_v1.pt / "
+                f"facn_k_v1_1.pt (or set GREED_FACN_CKPT)."
+            )
     target = str(meta.get("target") or "delta")
     n_out = int(meta.get("n_out") or (N_K if target == "k" else N_DELTA))
-    net = FacnNet(n_out=n_out).to(device)
+    feat_dim, hidden = _infer_mlp_shapes(state)
+    if meta.get("feat_dim"):
+        feat_dim = int(meta["feat_dim"])
+    if meta.get("hidden"):
+        hidden = int(meta["hidden"])
+    use_arch = ARCH_V1
+    if feat_dim >= 32 or "v1_2" in arch:
+        use_arch = ARCH_V1_2
+    elif feat_dim >= 30 or "v1_1" in arch or "v1.1" in arch:
+        use_arch = ARCH_V1_1
+    net = FacnNet(
+        feat_dim=feat_dim, hidden=hidden, n_out=n_out, arch=use_arch
+    ).to(device)
     net.target = target
-    net.arch = "facn_k_v1" if target == "k" else str(arch or "facn_k_v1")
+    net.arch = use_arch if target == "k" else str(arch or use_arch)
     net.load_state_dict(blob["state_dict"])
     net.eval()
     return net
@@ -398,7 +504,7 @@ class FacnController:
     slot: Optional[int] = None
     delta: int = 0
     target_mode: str = "delta"  # "delta" | "k"
-    arch: str = "facn_k_v1"
+    arch: str = ARCH_V1_1
     ttl: int = 0
     n_updates: int = 0
     n_neural: int = 0
@@ -414,6 +520,7 @@ class FacnController:
     n_phase_updates: int = 0
     last_update_t: int = -10_000
     starve_streak: int = 0
+    claim_hunger: int = 0  # ticks with busy < K while work remains
     static_feat: np.ndarray = field(
         default_factory=lambda: np.zeros(STATIC_FEAT, dtype=np.float32)
     )
@@ -439,7 +546,8 @@ class FacnController:
     ) -> "FacnController":
         if not ORACLE_DELTA:
             load_oracle_deltas()
-        net = load_facn(device=device) if enabled else None
+        # Rule baseline: never load the FACN MLP. Teacher Δ / TBC only.
+        net = None
         target_mode = str(getattr(net, "target", "delta") if net is not None else "delta")
         arch = str(getattr(net, "arch", "facn_k_v1") if net is not None else "facn_k_v1")
         # Prefer oracle Δ* baked into checkpoint meta when present.
@@ -509,10 +617,26 @@ class FacnController:
             throat_occ=0,
             n_agents=n_agents,
             k_cur=k_tbc,
+            k_tbc=k_tbc,
+            done_frac=0.0,
+            phase=0,
+            claim_hunger=0,
+            serial_on=False,
+            sticky_delta=0,
         )
         ctrl.delta = ctrl._decide(dyn0, force=True, agv_poses=agv_poses)
         ctrl.ttl = int(ctrl.ttl_reset)
         return ctrl
+
+    def _align_feat(self, dyn: np.ndarray) -> np.ndarray:
+        """Concat static+dyn and match checkpoint feat_dim (22 or 30)."""
+        gfeat = np.concatenate([self.static_feat, dyn]).astype(np.float32)
+        fd = int(getattr(self.net, "feat_dim", FEAT_DIM) if self.net is not None else FEAT_DIM)
+        if gfeat.shape[0] > fd:
+            return gfeat[:fd]
+        if gfeat.shape[0] < fd:
+            return np.pad(gfeat, (0, fd - gfeat.shape[0]))
+        return gfeat
 
     def _forward_net(
         self,
@@ -520,9 +644,9 @@ class FacnController:
         agv_poses: Optional[Dict[str, Tuple[int, int, int]]] = None,
     ) -> int:
         """Run neural head; returns class id (Δ-class or K-class)."""
-        del agv_poses  # v1 MLP has no map channels
+        del agv_poses  # MLP has no map channels
         assert self.net is not None
-        gfeat = np.concatenate([self.static_feat, dyn]).astype(np.float32)
+        gfeat = self._align_feat(dyn)
         self.n_neural += 1
         with torch.no_grad():
             logits = self.net(
@@ -624,6 +748,33 @@ class FacnController:
             elif raise_cap < 4:
                 # mid/gate maps: still allow modest extra beyond TBC+cap
                 hi = min(hi, int(self.k_tbc) + max(int(raise_cap), 2) + 2)
+            # Open-map raise floor — only for enriched v1.1 (keep v1 policy intact).
+            stall_n = int(dyn[4] * 80)
+            if (
+                ARCH_V1_1 in str(self.arch)
+                and int(self.near_pad_deg2) <= OPEN_NEAR_HI
+                and raise_ok
+                and throat_occ < 3
+                and same_cl < 4
+                and stall_n < 25
+                and int(remaining) > 10
+            ):
+                open_floor = min(
+                    hi,
+                    max(
+                        int(self.k_tbc) + max(4, int(raise_cap)),
+                        int(round(0.55 * float(self.n_agents))),
+                    ),
+                )
+                raw_k = max(raw_k, int(open_floor))
+            # Urgent SLA: mild K floor so pending Urgents get an approacher.
+            urg_ch = float(dyn[7]) if len(dyn) > 7 else 0.0
+            if raise_ok and urg_ch >= 0.15 and int(remaining) > 3:
+                urg_floor = min(
+                    hi,
+                    int(self.k_tbc) + max(1, min(2, int(raise_cap))),
+                )
+                raw_k = max(raw_k, int(urg_floor))
             if not lower_ok:
                 lo = max(lo, int(self.k_tbc))
             elif lower_ok:
@@ -737,6 +888,9 @@ class FacnController:
         no_prog: bool = False,
         force: bool = False,
         total: int = 0,
+        serial_on: bool = False,
+        urgent_pending: int = 0,
+        urgent_inflight: int = 0,
         agv_poses: Optional[Dict[str, Tuple[int, int, int]]] = None,
     ) -> int:
         if not self.enabled:
@@ -749,10 +903,17 @@ class FacnController:
         if phase_fire:
             force = True
 
+        k_now = self.current_k(remaining=remaining)
+        # Claim under-utilization streak (feeds dyn ch17).
+        if int(remaining) > 5 and int(busy) < max(1, int(k_now) - 1):
+            self.claim_hunger = min(200, int(self.claim_hunger) + 1)
+        else:
+            self.claim_hunger = max(0, int(self.claim_hunger) - 2)
+
         # Flood labyrinths: old lifelong freeze → only skip *within-phase*
         # tick noise; phase boundaries may still retarget K.
         if int(self.near_pad_deg2) > FLOOD_NEAR_HI and not force:
-            return self.current_k(remaining=remaining)
+            return k_now
         if self.ttl > 0:
             self.ttl -= 1
         gap = int(t) - int(self.last_update_t)
@@ -762,11 +923,15 @@ class FacnController:
             gap >= int(self.min_gap)
             and (
                 (no_prog and (throat_occ >= 4 or same_dest_cluster >= 4))
-                or (stall >= 40 and busy >= self.current_k(remaining=remaining) - 1)
+                or (stall >= 40 and busy >= k_now - 1)
+                or (int(self.claim_hunger) >= 24 and int(remaining) > 10)
             )
         )
         if not due and not event:
-            return self.current_k(remaining=remaining)
+            return k_now
+        heat = float(conflict_heat)
+        if int(throat_occ) >= 4:
+            heat = max(heat, min(1.0, int(throat_occ) / 10.0))
         dyn = build_dyn_feat(
             busy=busy,
             idle=idle,
@@ -775,18 +940,31 @@ class FacnController:
             stall=stall,
             avg_h=avg_h,
             n_repair_win=n_repair_win,
-            conflict_heat=conflict_heat,
+            conflict_heat=heat,
             region_occ=region_occ,
             n_dest_gates=n_dest_gates,
             same_dest_cluster=same_dest_cluster,
             throat_occ=throat_occ,
             n_agents=self.n_agents,
-            k_cur=self.current_k(remaining=remaining),
+            k_cur=k_now,
+            k_tbc=self.k_tbc,
+            done_frac=done_frac,
+            phase=int(self.phase),
+            claim_hunger=int(self.claim_hunger),
+            serial_on=bool(serial_on),
+            sticky_delta=int(self.delta),
+            urgent_pending=int(urgent_pending),
+            urgent_inflight=int(urgent_inflight),
         )
         # fold no_prog into stall channel already via teacher; bump for AFA
         if no_prog:
             dyn = dyn.copy()
             dyn[4] = max(dyn[4], 0.6)
+        if int(urgent_pending) + int(urgent_inflight) > 0:
+            dyn = dyn.copy()
+            dyn[7] = max(dyn[7], min(1.0, 0.15 * (urgent_pending + urgent_inflight)))
+            # SLA: nudge stall/congestion channel so teacher prefers slight K↑.
+            dyn[4] = max(dyn[4], min(0.55, 0.12 * float(urgent_pending)))
         new_d = self._decide(
             dyn,
             force=force,

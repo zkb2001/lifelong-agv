@@ -1,0 +1,44 @@
+{
+  "n_rows": 60,
+  "n_paired_full100": 30,
+  "fail_base": 0,
+  "fail_ai": 0,
+  "all": {
+    "n": 30,
+    "avg_sim_base": 2284.3,
+    "avg_sim_ai": 2284.3,
+    "avg_dsim": 0.0,
+    "pct_dsim": 0.0,
+    "ai_wins": 0,
+    "base_wins": 0,
+    "ties": 30,
+    "avg_wall_base": 24.56,
+    "avg_wall_ai": 23.24
+  },
+  "mid": {
+    "n": 15,
+    "avg_sim_base": 1582.9,
+    "avg_sim_ai": 1582.9,
+    "avg_dsim": 0.0,
+    "pct_dsim": 0.0,
+    "ai_wins": 0,
+    "base_wins": 0,
+    "ties": 15,
+    "avg_wall_base": 18.47,
+    "avg_wall_ai": 17.23
+  },
+  "hard": {
+    "n": 15,
+    "avg_sim_base": 2985.7,
+    "avg_sim_ai": 2985.7,
+    "avg_dsim": 0.0,
+    "pct_dsim": 0.0,
+    "ai_wins": 0,
+    "base_wins": 0,
+    "ties": 15,
+    "avg_wall_base": 30.64,
+    "avg_wall_ai": 29.25
+  },
+  "keep_rule": "pct_dsim>=5 and fail_ai<=fail_base",
+  "decision": "REVERT"
+}

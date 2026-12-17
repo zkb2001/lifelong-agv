@@ -1,17 +1,13 @@
-"""Independent lifelong MAPD: CostTracer prior + greed–coop neural MCTS.
+"""Lifelong warehouse MAPD — default stack: Meeting-RH / RRSC + StageNet + FACN-K.
 
-Lifelong MAPD shell (same as PIBT-MAPD):
-  - FIFO surface heads (never reorder queues)
-  - one approacher per pickup station
-  - pickup on approach door + 1s no-turn dwell
-  - unload on legal dropoff neighbor + 1s dwell
-  - any turn (90°/180°) completes in 1s; no same-tick move+turn
-  - path search edge cost = turn(0|1) + move; conflict waits not in search
+Shell (shared with classical MAPD validators):
+  - FIFO surface heads; one approacher per pickup station
+  - pickup / unload dwell; turns cost one tick; no same-tick move+turn
 
-Motion: each AGV is an agent. Crowded steps use NeuralLocalMCTS with an
-explicit greed–cooperation leaf reward (α progress − β conflict + γ yield);
-distant agents follow CostTracer/teacher greedily (MATS-LP style).
-Independent package: no ECBS / Hier / A* solvers.
+Default policy ``rrsc``: road-rights → StageNet meetings → priority-greedy ticks,
+geometry-gated protocols, FACN concurrency K, and legal serial recovery.
+Optional policies (``glocal`` / ``rules`` / ``xfmr`` / ``mcts``) stay available
+but are lazy-imported so they do not load on the default path.
 """
 from __future__ import annotations
 
@@ -22,7 +18,7 @@ import random
 import time
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
@@ -38,11 +34,6 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
-from greed_coop_mcts.mcts import (
-    LocalAgent,
-    MCTSConfig,
-    NeuralLocalMCTS,
-)
 from greed_coop_mcts.motion import (
     bfs_dist_field,
     pitch_for_step,
@@ -50,11 +41,12 @@ from greed_coop_mcts.motion import (
     turn_aware_search,
     turn_pitch_chain,
 )
-from greed_coop_mcts.network import COSTTRACER_CKPT, CostTracerNet, load_cost_tracer
 from greed_coop_mcts.obs import apply_action
 from greed_coop_mcts.paths import RESULTS, TRAJ as TRAJ_DIR
+
+OUT = RESULTS
+TRAJ = TRAJ_DIR
 from greed_coop_mcts.livelock_ai import LivelockDetector, plan_unblock
-from greed_coop_mcts.runtime import pick_ego_crowded
 from greed_coop_mcts.scenario import (
     TRAJ_HEADER,
     load_scenario,
@@ -72,7 +64,6 @@ from greed_coop_mcts.glocal_rh import (
     window_repair,
 )
 from greed_coop_mcts.local_agent import pick_yield_pocket, plan_all_local
-from greed_coop_mcts.policy_xfmr import get_transformer, plan_desired as xfmr_plan
 from greed_coop_mcts.region_admit import (
     apply_region_admit,
     claim_region_ok,
@@ -113,8 +104,6 @@ from greed_coop_mcts.pgcp import (
     trigger_progress_response,
     update_progress,
 )
-from greed_coop_mcts.rrsc_unified import SoftGuidance
-from greed_coop_mcts.rule_net import RULE_CKPT
 from greed_coop_mcts.rule_obs import seal_ghost_border
 from greed_coop_mcts.rule_system import RealtimeRuleSystem
 from greed_coop_mcts.stage_net import (
@@ -136,101 +125,34 @@ from greed_coop_mcts.traffic_rules import (
     TempTask,
     assign_temp_tasks,
     learn_traffic_maps,
-    prefer_dir_action,
 )
-from greed_coop_mcts.transformer_net import MapdTransformer
 from greed_coop_mcts.validate import format_validation_summary, validate_trajectory
 
-Cell = Tuple[int, int]
-Pose = Tuple[int, int, int]
+from greed_coop_mcts.grid_util import (
+    Cell,
+    Pose,
+    _HUB13,
+    _HUB13_PADS,
+    env_flag_on,
+    pickup_approach as _pickup_approach,
+    neighbors4 as _neighbors4,
+    manh as _manh,
+    bfs_path_cells as _bfs_path_cells,
+    restrict_hub13 as _restrict_hub13,
+)
+from greed_coop_mcts.solve_ctx import SolveCtx
+from greed_coop_mcts import mapd_shell
+from greed_coop_mcts import serial_geometry
+from greed_coop_mcts.serial_geometry import maybe_serial_desired
+from greed_coop_mcts import recovery as recovery_mod
 
-OUT = RESULTS
-TRAJ = TRAJ_DIR
-
-_HUB13 = "Beijing"
-_HUB13_PADS = {(7, 4), (6, 5)}
-
-_NET_CACHE: Dict[str, Optional[CostTracerNet]] = {}
-
-
-def _pickup_approach(cell: Cell) -> Cell:
-    x, y = int(cell[0]), int(cell[1])
-    if x <= 1:
-        return (x + 1, y)
-    if x >= 20:
-        return (x - 1, y)
-    return (x, y)
-
-
-def _neighbors4(cell: Cell) -> List[Cell]:
-    x, y = int(cell[0]), int(cell[1])
-    return [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+_NET_CACHE: Dict[str, Any] = {}
 
 
-def _manh(a: Cell, b: Cell) -> int:
-    return abs(a[0] - b[0]) + abs(a[1] - b[1])
-
-
-def _bfs_path_cells(
-    start: Cell, goal: Cell, blocked: Set[Cell]
-) -> List[Cell]:
-    """Shortest grid path cells from start to goal (excluding start)."""
-    if start == goal:
-        return []
-    if start in blocked or goal in blocked:
-        return []
-    parent: Dict[Cell, Optional[Cell]] = {start: None}
-    q: deque = deque([start])
-    found = False
-    while q:
-        cur = q.popleft()
-        if cur == goal:
-            found = True
-            break
-        x, y = cur
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nxt = (x + dx, y + dy)
-            if not (1 <= nxt[0] <= 20 and 1 <= nxt[1] <= 20):
-                continue
-            if nxt in blocked or nxt in parent:
-                continue
-            parent[nxt] = cur
-            q.append(nxt)
-    if not found:
-        return []
-    out: List[Cell] = []
-    cur: Optional[Cell] = goal
-    while cur is not None and cur != start:
-        out.append(cur)
-        cur = parent.get(cur)
-    out.reverse()
-    return out
-
-
-def _restrict_hub13(dest: str, pads: List[Cell]) -> List[Cell]:
-    """SH13-only hub clamp. Never invent pads on other maps.
-
-    Previously, any destination named ``Beijing`` fell back to hardcoded
-    ``(7,4)/(6,5)`` when geometric pads missed the hub — breaking synth maps
-    that reuse city names (mass premature_unload / INVALID).
-    """
-    if str(dest) != _HUB13:
-        return pads
-    kept = [p for p in pads if p in _HUB13_PADS]
-    # Only clamp when this map actually exposes hub pad geometry (SH13).
-    return kept if kept else pads
-
-
-def _get_net(device: str) -> Optional[CostTracerNet]:
-    key = str(device)
-    if key not in _NET_CACHE:
-        try:
-            _NET_CACHE[key] = (
-                load_cost_tracer(device=device) if COSTTRACER_CKPT.exists() else None
-            )
-        except Exception:  # noqa: BLE001
-            _NET_CACHE[key] = None
-    return _NET_CACHE[key]
+def _get_net(device: str):
+    """Legacy CostTracer loader — MCTS policy removed from paper stack."""
+    del device
+    return None
 
 
 def _need_mcts(pos: Dict[str, Cell], active: List[str], radius: int = 3) -> bool:
@@ -273,7 +195,7 @@ def _mats_desired(
     goals: Dict[str, Cell],
     blocked: Set[Cell],
     force_stay: Set[str],
-    net: Optional[CostTracerNet],
+    net: Any,
     num_simulations: int,
     k_proximal: int,
     device: str,
@@ -283,7 +205,10 @@ def _mats_desired(
     yield_w: float = 0.10,
     force_mcts: bool = False,
 ) -> Dict[str, Cell]:
-    """One-step desired cells via greed–coop neural MCTS (crowded) + greedy."""
+    """Removed experimental MCTS policy (paper stack is RRSC-only)."""
+    raise RuntimeError(
+        "policy=mcts / neural MCTS path removed; use policy=rrsc (paper default)"
+    )
     pos = {n: pose[n][:2] for n in names}
     desired: Dict[str, Cell] = {}
     active = [n for n in names if n not in force_stay]
@@ -336,12 +261,21 @@ def solve(
     coop_w: float = 0.35,
     yield_w: float = 0.10,
     use_traffic_rules: bool = True,
-    policy: str = "auto",  # auto | rrsc | glocal | rules | xfmr | mcts
-    use_stage_net: bool = True,
+    policy: str = "rrsc",  # rrsc | auto | glocal | rules | xfmr | mcts
+    use_stage_net: bool = False,
     force_stage_net: bool = False,
     use_rule_net: bool = False,
     use_cgpn: bool = False,
     use_facn: bool = True,
+    use_serial: bool = True,
+    use_pgcp: bool = True,
+    use_pgfa: bool = True,
+    use_corridor_skill: bool = False,
+    use_ai_assign: bool = True,
+    use_assign_rl: bool = False,
+    assign_rl_explore: bool = False,
+    assign_rl_ckpt: str = "",
+    assign_policy: Optional[object] = None,
     force_fleet_cap: Optional[int] = None,
     device: str = "cpu",
     lifelong_random: bool = False,
@@ -349,8 +283,56 @@ def solve(
     lifelong_batch: int = 24,
     lifelong_low_water: int = 8,
     lifelong_max_total: Optional[int] = None,
+    result_tag: str = "",
+    downgrade: str = "",
 ) -> dict:
     t0 = time.perf_counter()
+    # Downgrade switches: GREED_DOWNGRADE=facn,serial and/or --downgrade / kwargs.
+    from greed_coop_mcts.ablation_switches import (
+        apply_downgrade,
+        downgrade_tag,
+        env_downgrade,
+        parse_downgrade,
+    )
+
+    _req_off = env_downgrade() | parse_downgrade(downgrade)
+    from greed_coop_mcts.task_assign import resolve_ai_assign
+
+    use_ai_assign = resolve_ai_assign(bool(use_ai_assign))
+    # This tree is the rule-only baseline. Learned assign lives in final_version_ai.
+    use_assign_rl = False
+    assign_rl_explore = False
+    runtime_assign_policy = None
+    _flags = apply_downgrade(
+        use_facn=use_facn,
+        use_serial=use_serial,
+        use_stage_net=use_stage_net,
+        use_pgcp=use_pgcp,
+        use_pgfa=use_pgfa,
+        use_corridor_skill=use_corridor_skill,
+        extra=downgrade,
+    )
+    use_facn = bool(_flags["use_facn"])
+    use_serial = bool(_flags["use_serial"])
+    use_stage_net = bool(_flags["use_stage_net"])
+    use_pgcp = bool(_flags["use_pgcp"])
+    use_pgfa = bool(_flags["use_pgfa"])
+    use_corridor_skill = bool(_flags["use_corridor_skill"])
+    # Also treat explicit False kwargs as downgrades for result_tag.
+    if not use_facn:
+        _req_off.add("facn")
+    if not use_serial:
+        _req_off.add("serial")
+    # StageNet is off-by-default (teacher staging only); only tag if explicitly
+    # listed in GREED_DOWNGRADE / --downgrade.
+    if "stagenet" in (env_downgrade() | parse_downgrade(downgrade)):
+        _req_off.add("stagenet")
+    if not use_pgcp:
+        _req_off.add("pgcp")
+    if not use_pgfa:
+        _req_off.add("pgfa")
+    if not result_tag and _req_off:
+        result_tag = downgrade_tag(_req_off)
     if meta is None:
         meta = load_slot_meta(
             int(slot),
@@ -390,11 +372,11 @@ def solve(
     # Seal ghost border x=0/y=0: planner tensors use GRID=21 (coords 0..20) but
     # the competition validator only accepts [1,20]. Training already seals this;
     # runtime must too or RRSC/local will path along the illegal rim.
-    # Soft blocked: walls + stations (prefer not to sit on station centers).
+    # Soft + hard motion: walls AND station centers (pickup + dropoff).
+    # Rule: station landmarks are never traversable; pickup uses approach
+    # door, unload uses the pad ring around the dropoff center.
     blocked = seal_ghost_border(set(walls) | set(stations))
-    # Hard motion blocked: maze walls only. Validator hard-walls are
-    # extra_obstacles; station centers are traversable cut-cells on dense maps.
-    move_blocked = seal_ghost_border(set(walls))
+    move_blocked = seal_ghost_border(set(walls) | set(stations))
     free = {
         (x, y)
         for x in range(1, 21)
@@ -429,17 +411,11 @@ def solve(
         """Obstacle-aware one-step; edge cost = turn_ticks + 1 move."""
         if cur == goal:
             return cur
-        # Dense/serial: path across station centers (validator allows;
-        # soft-blocked stations otherwise disconnect synth-hard mazes).
-        nav_blk = (
-            move_blocked
-            if (dense_maze or serial_pack or serial_mode)
-            else blocked
-        )
+        # Always respect station no-step (pickup/dropoff centers).
         return turn_aware_next(
             cur,
             goal,
-            nav_blk,
+            blocked,
             int(pitch),
             reserved=reserved,
         )
@@ -451,10 +427,15 @@ def solve(
         pads = [
             c
             for c in _neighbors4(center)
-            if 1 <= c[0] <= 20 and 1 <= c[1] <= 20 and c not in blocked
+            if 1 <= c[0] <= 20
+            and 1 <= c[1] <= 20
+            and c not in blocked
         ]
         return _restrict_hub13(dest_name, pads)
 
+    from greed_coop_mcts.urgent_tasks import UrgentSLATracker, parse_remaining_time
+
+    urgent_sla = UrgentSLATracker()
     queues: Dict[str, List[dict]] = defaultdict(list)
     with tcsv.open(newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -463,15 +444,17 @@ def solve(
             dest_s = str(row.get("end_point") or "").strip()
             if not st or not tid_s:
                 continue
-            queues[st].append(
-                {
-                    "task_id": tid_s,
-                    "start_point": st,
-                    "destination": dest_s,
-                    "end_point": dest_s,
-                    "priority": row.get("priority") or "Normal",
-                }
-            )
+            rt = parse_remaining_time(row.get("remaining_time"))
+            task_row = {
+                "task_id": tid_s,
+                "start_point": st,
+                "destination": dest_s,
+                "end_point": dest_s,
+                "priority": row.get("priority") or "Normal",
+                "remaining_time": rt,
+            }
+            queues[st].append(task_row)
+            urgent_sla.register(task_row, release_t=0)
     total = sum(len(v) for v in queues.values())
     initial_total = int(total)
     station_names = sorted(pickups.keys()) or sorted(queues.keys())
@@ -506,12 +489,16 @@ def solve(
         st = life_rng.choice(station_names)
         dest_s = life_rng.choice(dest_names)
         life_counters[st] = int(life_counters.get(st, 0)) + 1
+        urgent = life_rng.random() < 0.12
         return {
             "task_id": f"{st}-{life_counters[st]}",
             "start_point": st,
             "destination": dest_s,
             "end_point": dest_s,
-            "priority": "Normal",
+            "priority": "Urgent" if urgent else "Normal",
+            "remaining_time": (
+                int(120 + life_rng.randint(0, 280)) if urgent else None
+            ),
         }
 
     def _maybe_refill_lifelong() -> None:
@@ -534,6 +521,7 @@ def solve(
         for _ in range(batch):
             task = _spawn_random_task()
             queues[str(task["start_point"])].append(task)
+            urgent_sla.register(task, release_t=int(now))
             total += 1
             n_streamed += 1
 
@@ -561,28 +549,26 @@ def solve(
     now = 0
     done = 0
     done_seen: Set[str] = set()
-    net = _get_net(device)
     rule_sys: Optional[RealtimeRuleSystem] = None
-    xfmr: Optional[MapdTransformer] = None
-    # RRSC (road-rights → stage → priority greedy) is default for auto.
-    # RuleNet is opt-in: default uses goal-flow teacher only (ablation: same
-    # done/sim, lower wall). StageNet remains the only default learned module.
+    xfmr = None
+    # RRSC is the default. RuleNet is opt-in (goal-flow teacher otherwise).
     use_rrsc = policy in ("rrsc", "auto")
     use_glocal = policy == "glocal"
     if policy in ("auto", "rrsc", "rules", "glocal"):
-        want_rulesys = policy in ("rrsc", "rules", "glocal") or policy == "auto"
-        if want_rulesys:
-            if use_rule_net and not RULE_CKPT.exists():
+        if use_rule_net:
+            from greed_coop_mcts.rule_net import RULE_CKPT
+
+            if not RULE_CKPT.exists():
                 if policy in ("rrsc", "rules", "glocal"):
                     raise RuntimeError(
-                        f"use_rule_net but checkpoint missing; "
+                        "use_rule_net but checkpoint missing; "
                         "run: python -m greed_coop_mcts.train_rule_system"
                     )
                 rule_sys = RealtimeRuleSystem(device=device, use_net=False)
             else:
-                rule_sys = RealtimeRuleSystem(
-                    device=device, use_net=bool(use_rule_net)
-                )
+                rule_sys = RealtimeRuleSystem(device=device, use_net=True)
+        else:
+            rule_sys = RealtimeRuleSystem(device=device, use_net=False)
     if policy == "rules":
         use_glocal = False
         use_rrsc = False
@@ -601,10 +587,13 @@ def solve(
             pass
     if use_rrsc and rule_sys is None:
         use_rrsc = False
-    if policy in ("auto", "xfmr") and rule_sys is None:
-        xfmr = get_transformer(device)
+    if policy in ("auto", "xfmr", "mcts"):
+        raise RuntimeError(
+            f"policy={policy!r} removed from paper stack; use policy=rrsc "
+            "(or rules/glocal)"
+        )
     if policy == "xfmr" and xfmr is None:
-        raise RuntimeError("policy=xfmr but Transformer checkpoint missing; train first")
+        raise RuntimeError("policy=xfmr removed from paper stack")
     use_rules = (
         (not use_glocal)
         and (not use_rrsc)
@@ -619,6 +608,8 @@ def solve(
         and xfmr is not None
         and policy != "mcts"
     )
+    # RRSC never uses CostTracer; skip load so ckpt I/O cannot perturb RNG.
+    net = None if use_rrsc else _get_net(device)
     n_mcts_calls = 0
     n_xfmr_calls = 0
     n_rule_ticks = 0
@@ -628,6 +619,8 @@ def solve(
     blocked_streak: Dict[str, int] = defaultdict(int)
     restage_cool: Dict[str, int] = defaultdict(int)
     last_yielders: Set[str] = set()
+    # Always build when requested: even if RRSC ignores temp-tasks, the scan
+    # advances RNG and must stay for bit-stable SH/SYN parity.
     traffic = learn_traffic_maps(meta) if use_traffic_rules else None
     n_temp_overrides = 0
     temp_counts: Dict[str, int] = defaultdict(int)
@@ -658,13 +651,15 @@ def solve(
     rh_stats = RHStats()
     RH_HORIZON = 8
     stage_sel: Optional[StageSelector] = None
-    soft_guide: Optional[SoftGuidance] = None
     meet_stats = MeetingStats()
     meet_contracts: Dict[str, StageContract] = {}
     meet_pri: Dict[str, float] = {}
     last_meet_t = -1
     claim_freeze_until = -1  # pulsed clear window after stall-drop
     last_stall_drop_t = -10_000
+    # A3: soft unlock released=0 streak → hand to serial geometry.
+    unlock_rel0_streak = 0
+    geom_handoff_until = -1
     # GREED_LIVELOCK_MODE: full | detect | plan | off
     #   full   = early AI detect + path-guided unblock (default)
     #   detect = early AI detect, but legacy evacuate
@@ -680,7 +675,9 @@ def solve(
     # Extreme packing (synth-hard obs≳150): SH17 soft-only still starves —
     # keep AI detect + aggressive evacuate instead of unlock_gated.
     n_blocked_interior = sum(
-        1 for c in blocked if 1 <= int(c[0]) <= 20 and 1 <= int(c[1]) <= 20
+        1
+        for c in blocked
+        if 1 <= int(c[0]) <= 20 and 1 <= int(c[1]) <= 20
     )
     # extreme_pack: ultra-dense (affects flood/unlock_gated). Keep ≥150 so
     # SH17 (pack≈119) retains soft-only unlock.
@@ -722,10 +719,7 @@ def solve(
     elif _dm_env in ("1", "on", "true", "yes"):
         dense_maze = True
         serial_pack = True
-    # Dense/serial OR any SYN warehouse: station centers are traversable
-    # cut-cells (validator allows). Soft station-blocking disconnects mazes.
-    if dense_maze or serial_pack or is_synth:
-        blocked = move_blocked
+    # Station centers stay non-traversable on all maps (incl. dense SYN).
     unlock_gated = (
         (not lifelong_random)
         and len(names) <= 9
@@ -764,7 +758,6 @@ def solve(
             use_net=bool(asa_stage_net),
             use_cgpn=bool(use_cgpn),
         )
-        soft_guide = None  # SoftGuidance stays opt-in; motion BFS excludes it
     region_free = count_free_by_region(blocked)
     region_cap = region_caps(region_free)
     sum_parallel_busy = 0
@@ -818,6 +811,10 @@ def solve(
             base_fleet_busy = int(facn.current_k(remaining=int(total)))
             if _pack_k_cap is not None:
                 base_fleet_busy = min(int(base_fleet_busy), int(_pack_k_cap))
+    corridor_ctrl = None
+    n_corridor_apply = 0
+    del use_corridor_skill  # experimental corridor skill removed
+    use_corridor_skill = False
     done_at_facn = 0
     serial_mode = False
     serial_lead: Optional[str] = None
@@ -826,6 +823,7 @@ def solve(
     serial_last_cell: Optional[Cell] = None
     serial_ticks_since_unload = 0
     serial_hold: Set[str] = set()
+    serial_evacuees: Set[str] = set()
     # After lead retreats, hold the hole so blockers can step in (no reclaim).
     serial_retreat_ttl = 0
     serial_drain_from: Dict[str, Cell] = {}
@@ -835,89 +833,323 @@ def solve(
     # After endgame serial deadlocks, ban soft/hard endgame re-enter awhile
     # so parallel RRSC can finish (10079 Bumblebee↔Smokescreen @97).
     serial_endgame_ban_until = 0
+    # rem<=1 LAST_TASK_HOLD: track age so ghost advance can fall back to
+    # endgame-unstuck. Age resets only on Manh-to-pad improvement — cell
+    # ±1 oscillation used to keep age≈1 forever (9/10 late-99 VI).
+    last_task_hold_t0 = 0
+    last_task_hold_best_manh = 99
+    # Extreme-pack mid escalate/watchdog thrash (15543/16620/19951): after
+    # several OFF without done↑, ban re-entering mid serial for a while.
+    mid_pack_futile_n = 0
+    mid_pack_done_at_off = -1
+    mid_serial_ban_until = 0
+    # Late-mid sticky fuse hits (19439); micro-progress (Δdone≤3) keeps hits.
+    mid_pack_fuse_hits = 0
+    mid_serial_sticky_done = -1
+    # Sticky ineffective (16620/19790): second pass upgrade counter.
+    mid_sticky_upgrade_n = 0
+    mid_sticky_force_rot_n = 0
+    # path[0] blocker dwell → one-shot swap-retreat (v12 P1).
+    path0_block_who: Optional[str] = None
+    path0_block_ticks = 0
+    swap_retreat_n = 0
+    # Q5 mono-lane: one carrier in 1-wide corridor (16491/18812/19347).
+    mono_lane_evac_n = 0
+    # Q6 dead-end dropoff tube unpack (16491/18812).
+    deadend_unpack_n = 0
+    # rem=1 last-task fallback thrash (14228): after N fallbacks skip lead.
+    last_task_fallback_n = 0
+    serial_skip_leads: set = set()
     _pre_serial_fleet = int(base_fleet_busy)
     last_progress_wall = time.perf_counter()
 
-    def _force_nav_walls_only() -> None:
-        """Switch soft station-nav to walls-only; invalidate BFS cache."""
-        nonlocal blocked
-        if blocked is move_blocked:
-            return
-        blocked = move_blocked
-        dist_cache.clear()
+    ctx = SolveCtx()
+    ctx.use_ai_assign = bool(use_ai_assign)
+    ctx.n_ai_assign = 0
+    ctx.n_urgent_steal = 0
+    ctx.n_dad_defer = 0
+    ctx.assign_policy = None
+    ctx.assign_residual_fn = None
+    ctx.pace_fn = None
 
-    def _enter_serial_fleet() -> None:
-        nonlocal base_fleet_busy, max_fleet_busy, _pre_serial_fleet
-        _pre_serial_fleet = max(int(base_fleet_busy), int(_pre_serial_fleet), 1)
-        base_fleet_busy = 1
-        max_fleet_busy = 1
-        _force_nav_walls_only()
+    def _sync_ctx() -> None:
+        ctx.names = names
+        ctx.pose = pose
+        ctx.carrying = carrying
+        ctx.assigned = assigned
+        ctx.force_stay = force_stay
+        ctx.face_commit = face_commit
+        ctx.escape_goal = escape_goal
+        ctx.escape_ttl = escape_ttl
+        ctx.wait_pri = wait_pri
+        ctx.home = home
+        ctx.pickups = pickups
+        ctx.dropoffs = dropoffs
+        ctx.queues = queues
+        ctx.approach_station = approach_station
+        ctx.loaded = loaded
+        ctx.dest = dest
+        ctx.tid = tid
+        ctx.done_seen = done_seen
+        ctx.last_unload_pad = last_unload_pad
+        ctx.urgent_sla = urgent_sla
+        ctx.free = free
+        ctx.move_blocked = move_blocked
+        ctx.blocked = blocked
+        ctx.dist_cache = dist_cache
+        ctx.total = total
+        ctx.done = done
+        ctx.now = now
+        ctx.stall = stall
+        ctx.is_synth = is_synth
+        ctx.dense_maze = dense_maze
+        ctx.serial_pack = serial_pack
+        ctx.unlock_gated = unlock_gated
+        ctx.extreme_pack = extreme_pack
+        ctx.lifelong_random = lifelong_random
+        ctx.n_blocked_interior = n_blocked_interior
+        ctx.facn = facn
+        ctx._pack_k_cap = _pack_k_cap
+        ctx.use_serial = bool(use_serial)
+        ctx.serial_mode = serial_mode if use_serial else False
+        ctx.serial_lead = serial_lead if use_serial else None
+        ctx.serial_stuck_ticks = serial_stuck_ticks
+        ctx.serial_skip_apply = serial_skip_apply
+        ctx.serial_last_cell = serial_last_cell
+        ctx.serial_ticks_since_unload = serial_ticks_since_unload
+        ctx.serial_retreat_ttl = serial_retreat_ttl
+        ctx.serial_drain_from = serial_drain_from
+        ctx.serial_rotate_cool_until = serial_rotate_cool_until
+        ctx.serial_reenter_cool_until = serial_reenter_cool_until
+        ctx.serial_endgame_ban_until = serial_endgame_ban_until
+        ctx.last_task_hold_t0 = last_task_hold_t0
+        ctx.last_task_hold_best_manh = last_task_hold_best_manh
+        ctx.mid_pack_futile_n = mid_pack_futile_n
+        ctx.mid_pack_done_at_off = mid_pack_done_at_off
+        ctx.mid_serial_ban_until = mid_serial_ban_until
+        ctx.mid_pack_fuse_hits = mid_pack_fuse_hits
+        ctx.mid_serial_sticky_done = mid_serial_sticky_done
+        ctx.mid_sticky_upgrade_n = mid_sticky_upgrade_n
+        ctx.mid_sticky_force_rot_n = mid_sticky_force_rot_n
+        ctx.path0_block_who = path0_block_who
+        ctx.path0_block_ticks = path0_block_ticks
+        ctx.swap_retreat_n = swap_retreat_n
+        ctx.mono_lane_evac_n = mono_lane_evac_n
+        ctx.deadend_unpack_n = deadend_unpack_n
+        ctx.last_task_fallback_n = last_task_fallback_n
+        ctx.serial_skip_leads = serial_skip_leads
+        ctx._pre_serial_fleet = _pre_serial_fleet
+        ctx.last_progress_wall = last_progress_wall
+        ctx.base_fleet_busy = base_fleet_busy
+        ctx.max_fleet_busy = max_fleet_busy
+        ctx.claim_freeze_until = claim_freeze_until
+        ctx.geom_handoff_until = geom_handoff_until
+        ctx.unlock_no_prog = unlock_no_prog
+        ctx.last_unlock_done = last_unlock_done
+        ctx.unlock_rel0_streak = unlock_rel0_streak
+        ctx.last_stall_drop_t = last_stall_drop_t
+        ctx.stream_on = stream_on
+        ctx.n_rrsc_ticks = n_rrsc_ticks
+        ctx.progress = progress
+        ctx.sticky_winners = sticky_winners
+        ctx.livelock_det = livelock_det
+        ctx.livelock_mode = livelock_mode
+        ctx.use_rrsc = use_rrsc
+        ctx.use_rules = use_rules
+        ctx.use_glocal = use_glocal
+        ctx.use_ecbs = False
+        ctx.use_ai_assign = bool(use_ai_assign)
+        ctx.n_ai_assign = int(getattr(ctx, "n_ai_assign", 0) or 0)
+        ctx.assign_policy = runtime_assign_policy
+        ctx.rule_sys = rule_sys
+        ctx.stage_sel = stage_sel
+        ctx.blocked_streak = blocked_streak
+        ctx.last_yielders = last_yielders
+        ctx._stall_serial_th = _stall_serial_th
+        ctx.steps = steps
+        ctx.unload_pads = unload_pads
+        ctx._spath = _spath
+        ctx._field = _field
+        ctx._bfs_next = _bfs_next
+        ctx._last_cell = _last_cell
+        ctx._last_pitch = _last_pitch
+        ctx._queue_pending = _queue_pending
+        ctx.evacuate_blockers = (
+            lambda *, ttl=48: mapd_shell.evacuate_blockers(ctx, ttl=ttl)
+        )
+        ctx.release_approachers = lambda: mapd_shell.release_approachers(ctx)
+        ctx.goals_and_priority = lambda: mapd_shell.goals_and_priority(ctx)
+        ctx.endgame_hold = lambda: serial_geometry.endgame_hold(ctx)
+        ctx.endgame_active = lambda: serial_geometry.endgame_active(ctx)
+        ctx.force_nav_walls_only = (
+            lambda: serial_geometry.force_nav_walls_only(ctx)
+        )
+        ctx.enter_serial_fleet = (
+            lambda: serial_geometry.enter_serial_fleet(ctx)
+        )
+        ctx.exit_serial_fleet = (
+            lambda *, cool=300: serial_geometry.exit_serial_fleet(ctx, cool=cool)
+        )
+        ctx.serial_reenter_blocked = (
+            lambda: serial_geometry.serial_reenter_blocked(ctx)
+        )
+        ctx.mid_serial_enter_blocked = (
+            lambda: serial_geometry.mid_serial_enter_blocked(ctx)
+        )
+        ctx.apply_mid_pack_off = (
+            lambda *, tag: serial_geometry.apply_mid_pack_off(ctx, tag=tag)
+        )
+        ctx.lead_on_far_rim = (
+            lambda lead_cell=None: serial_geometry.lead_on_far_rim(ctx, lead_cell)
+        )
+        ctx.early_rim_pred = (
+            lambda **kw: serial_geometry.early_rim_pred(ctx, **kw)
+        )
+        ctx.mid_pack_esc_pred = (
+            lambda **kw: serial_geometry.mid_pack_esc_pred(ctx, **kw)
+        )
+        ctx.apply_early_rim_hostage = (
+            lambda *, tag: serial_geometry.apply_early_rim_hostage(ctx, tag=tag)
+        )
+        ctx.mid_serial_throat_ok = (
+            lambda: serial_geometry.mid_serial_throat_ok(ctx)
+        )
+        ctx.sticky_lead_key = (
+            lambda n: serial_geometry.sticky_lead_key(ctx, n)
+        )
+        ctx.sticky_force_rotate_pick = (
+            lambda *, tag: serial_geometry.sticky_force_rotate_pick(ctx, tag=tag)
+        )
 
-    def _exit_serial_fleet(*, cool: int = 300) -> None:
-        nonlocal serial_mode, serial_lead, base_fleet_busy, max_fleet_busy
-        nonlocal serial_retreat_ttl, serial_stuck_ticks, serial_last_cell
-        nonlocal serial_ticks_since_unload, serial_rotate_cool_until
-        nonlocal serial_reenter_cool_until
-        if not serial_mode:
-            return
-        serial_mode = False
-        serial_lead = None
-        serial_retreat_ttl = 0
-        serial_stuck_ticks = 0
-        serial_last_cell = None
-        serial_ticks_since_unload = 0
-        serial_rotate_cool_until = 0
-        serial_drain_from.clear()
-        if int(cool) > 0 and int(done) < int(total):
-            serial_reenter_cool_until = int(now) + int(cool)
-        restored = int(_pre_serial_fleet) if _pre_serial_fleet else 3
-        if facn is not None:
-            try:
-                restored = int(
-                    facn.current_k(remaining=max(0, int(total) - int(done)))
-                )
-            except Exception:  # noqa: BLE001
-                pass
-        if _pack_k_cap is not None:
-            restored = min(int(restored), int(_pack_k_cap))
-        restored = max(1, int(restored))
-        base_fleet_busy = restored
-        max_fleet_busy = max(int(max_fleet_busy), restored)
+    def _load_ctx() -> None:
+        nonlocal blocked, base_fleet_busy, max_fleet_busy, _pre_serial_fleet
+        nonlocal serial_mode, serial_lead, serial_retreat_ttl, serial_stuck_ticks
+        nonlocal serial_last_cell, serial_ticks_since_unload, serial_rotate_cool_until
+        nonlocal serial_reenter_cool_until, serial_endgame_ban_until
+        nonlocal last_task_hold_t0, last_task_hold_best_manh, serial_skip_apply
+        nonlocal mid_pack_futile_n, mid_pack_done_at_off, mid_serial_ban_until
+        nonlocal mid_pack_fuse_hits, mid_serial_sticky_done, mid_sticky_upgrade_n
+        nonlocal mid_sticky_force_rot_n, swap_retreat_n, path0_block_who
+        nonlocal path0_block_ticks, mono_lane_evac_n, deadend_unpack_n
+        nonlocal last_task_fallback_n, done, now, stall, claim_freeze_until
+        nonlocal geom_handoff_until, unlock_no_prog, last_unlock_done
+        nonlocal unlock_rel0_streak, last_stall_drop_t, stream_on, n_rrsc_ticks
+        nonlocal last_progress_wall
+        blocked = ctx.blocked
+        base_fleet_busy = ctx.base_fleet_busy
+        max_fleet_busy = ctx.max_fleet_busy
+        _pre_serial_fleet = ctx._pre_serial_fleet
+        serial_mode = ctx.serial_mode
+        serial_lead = ctx.serial_lead
+        serial_retreat_ttl = ctx.serial_retreat_ttl
+        serial_stuck_ticks = ctx.serial_stuck_ticks
+        serial_last_cell = ctx.serial_last_cell
+        serial_ticks_since_unload = ctx.serial_ticks_since_unload
+        serial_rotate_cool_until = ctx.serial_rotate_cool_until
+        serial_reenter_cool_until = ctx.serial_reenter_cool_until
+        serial_endgame_ban_until = ctx.serial_endgame_ban_until
+        last_task_hold_t0 = ctx.last_task_hold_t0
+        last_task_hold_best_manh = ctx.last_task_hold_best_manh
+        serial_skip_apply = ctx.serial_skip_apply
+        mid_pack_futile_n = ctx.mid_pack_futile_n
+        mid_pack_done_at_off = ctx.mid_pack_done_at_off
+        mid_serial_ban_until = ctx.mid_serial_ban_until
+        mid_pack_fuse_hits = ctx.mid_pack_fuse_hits
+        mid_serial_sticky_done = ctx.mid_serial_sticky_done
+        mid_sticky_upgrade_n = ctx.mid_sticky_upgrade_n
+        mid_sticky_force_rot_n = ctx.mid_sticky_force_rot_n
+        swap_retreat_n = ctx.swap_retreat_n
+        path0_block_who = ctx.path0_block_who
+        path0_block_ticks = ctx.path0_block_ticks
+        mono_lane_evac_n = ctx.mono_lane_evac_n
+        deadend_unpack_n = ctx.deadend_unpack_n
+        last_task_fallback_n = ctx.last_task_fallback_n
+        done = ctx.done
+        now = ctx.now
+        stall = ctx.stall
+        claim_freeze_until = ctx.claim_freeze_until
+        geom_handoff_until = ctx.geom_handoff_until
+        unlock_no_prog = ctx.unlock_no_prog
+        last_unlock_done = ctx.last_unlock_done
+        unlock_rel0_streak = ctx.unlock_rel0_streak
+        last_stall_drop_t = ctx.last_stall_drop_t
+        stream_on = ctx.stream_on
+        n_rrsc_ticks = ctx.n_rrsc_ticks
+        last_progress_wall = ctx.last_progress_wall
 
-    def _serial_reenter_blocked() -> bool:
-        return int(now) < int(serial_reenter_cool_until)
+    def _force_nav_walls_only():
+        _sync_ctx(); serial_geometry.force_nav_walls_only(ctx); _load_ctx()
 
-    def _endgame_active() -> bool:
-        # Soft endgame: enter serial earlier (old VI massed at 80–89).
-        rem = max(0, int(total) - int(done))
-        return rem <= 10 or int(done) >= 90
+    def _enter_serial_fleet():
+        _sync_ctx(); serial_geometry.enter_serial_fleet(ctx); _load_ctx()
 
-    def _endgame_hold() -> bool:
-        # Hard hold: only the last couple tasks. Broader thresholds (rem<=5 /
-        # done>=95) re-trapped 10079 in tube swaps after soft progress.
-        rem = max(0, int(total) - int(done))
-        return rem <= 2
+    def _exit_serial_fleet(*, cool: int = 300):
+        _sync_ctx(); serial_geometry.exit_serial_fleet(ctx, cool=cool); _load_ctx()
+
+    def _serial_reenter_blocked():
+        _sync_ctx(); r = serial_geometry.serial_reenter_blocked(ctx); _load_ctx(); return r
+
+    def _mid_serial_enter_blocked():
+        _sync_ctx(); r = serial_geometry.mid_serial_enter_blocked(ctx); _load_ctx(); return r
+
+    def _apply_mid_pack_off(*, tag: str):
+        _sync_ctx(); serial_geometry.apply_mid_pack_off(ctx, tag=tag); _load_ctx()
+
+    def _lead_on_far_rim(lead_cell=None):
+        _sync_ctx(); r = serial_geometry.lead_on_far_rim(ctx, lead_cell); _load_ctx(); return r
+
+    def _early_rim_pred(**kw):
+        _sync_ctx(); r = serial_geometry.early_rim_pred(ctx, **kw); _load_ctx(); return r
+
+    def _mid_pack_esc_pred(**kw):
+        _sync_ctx(); r = serial_geometry.mid_pack_esc_pred(ctx, **kw); _load_ctx(); return r
+
+    def _apply_early_rim_hostage(*, tag: str):
+        _sync_ctx(); serial_geometry.apply_early_rim_hostage(ctx, tag=tag); _load_ctx()
+
+    def _endgame_active():
+        _sync_ctx(); r = serial_geometry.endgame_active(ctx); _load_ctx(); return r
+
+    def _endgame_hold():
+        _sync_ctx(); r = serial_geometry.endgame_hold(ctx); _load_ctx(); return r
 
     def _env_flag_on(name: str, default: bool = True) -> bool:
-        v = str(os.environ.get(name, "")).strip().lower()
-        if v in ("0", "off", "false", "no"):
-            return False
-        if v in ("1", "on", "true", "yes"):
-            return True
-        return bool(default)
+        return env_flag_on(name, default)
 
-    def _mid_serial_throat_ok() -> bool:
-        """Gated mid-serial corridor fixes (Cluster A/B VI). SH never enters."""
-        return (
-            bool(is_synth)
-            and (bool(dense_maze) or bool(serial_pack))
-            and bool(serial_mode)
-            and serial_lead is not None
-            and serial_lead in carrying
-            and (not lifelong_random)
-            and (not _endgame_active())
-            and _env_flag_on("GREED_MID_THROAT", True)
-        )
+    def _mid_serial_throat_ok():
+        _sync_ctx(); r = serial_geometry.mid_serial_throat_ok(ctx); _load_ctx(); return r
+
+    def _sticky_lead_key(n: str):
+        _sync_ctx(); r = serial_geometry.sticky_lead_key(ctx, n); _load_ctx(); return r
+
+    def _sticky_force_rotate_pick(*, tag: str):
+        _sync_ctx(); r = serial_geometry.sticky_force_rotate_pick(ctx, tag=tag); _load_ctx(); return r
+
+    def _claim():
+        _sync_ctx(); mapd_shell.claim(ctx); _load_ctx()
+
+    def _goals_and_priority():
+        _sync_ctx(); r = mapd_shell.goals_and_priority(ctx); _load_ctx(); return r
+
+    def _assign_escape():
+        _sync_ctx(); mapd_shell.assign_escape(ctx); _load_ctx()
+
+    def _try_pickup_rise():
+        _sync_ctx(); mapd_shell.try_pickup_rise(ctx); _load_ctx()
+
+    def _try_unload():
+        _sync_ctx(); mapd_shell.try_unload(ctx); _load_ctx()
+
+    def _apply_desired(desired):
+        _sync_ctx(); r = mapd_shell.apply_desired(ctx, desired); _load_ctx(); return r
+
+    def _release_approachers():
+        _sync_ctx(); r = mapd_shell.release_approachers(ctx); _load_ctx(); return r
+
+    def _evacuate_blockers(*, ttl: int = 48):
+        _sync_ctx(); r = mapd_shell.evacuate_blockers(ctx, ttl=ttl); _load_ctx(); return r
+
+
 
     mode = (
         "rrsc"
@@ -938,7 +1170,8 @@ def solve(
             f" d0={int(facn.delta)} neural={bool(facn.net is not None)}"
             if facn is not None
             else ""
-        ),
+        )
+        + f" ai_assign={bool(use_ai_assign)}",
         flush=True,
     )
 
@@ -1045,8 +1278,83 @@ def solve(
             print(f"[greed_coop] viz compact failed: {exc}", flush=True)
         _open_viz(fresh=False)
 
+    # Online validity (works with GREED_SKIP_TRAJ=1 — never fake VALID).
+    # Mirrors full validator motion/collision/dwell essentials.
+    _audit_prev_xy: Dict[str, Cell] = {}
+    _audit_prev_pitch: Dict[str, int] = {}
+    _audit_prev_loaded: Dict[str, bool] = {}
+    online_n_collisions = 0
+    online_n_swaps = 0
+    online_n_illegal_motion = 0
+    online_n_hard_wall = 0
+    online_n_action_dwell = 0
+
+    def _audit_tick() -> None:
+        """MAPD legality: OOB/wall/coll/swap/step/turn/action-dwell."""
+        nonlocal online_n_collisions, online_n_swaps
+        nonlocal online_n_illegal_motion, online_n_hard_wall
+        nonlocal online_n_action_dwell
+        cur_xy: Dict[str, Cell] = {}
+        cur_pitch: Dict[str, int] = {}
+        cur_loaded: Dict[str, bool] = {}
+        by_cell: Dict[Cell, List[str]] = {}
+        for n in names:
+            x, y, pitch = pose[n]
+            cell = (int(x), int(y))
+            cur_xy[n] = cell
+            cur_pitch[n] = int(pitch) % 360
+            cur_loaded[n] = n in carrying
+            by_cell.setdefault(cell, []).append(n)
+            if not (1 <= cell[0] <= 20 and 1 <= cell[1] <= 20):
+                online_n_illegal_motion += 1
+            elif cell in move_blocked:
+                # Walls or station centers (pickup/dropoff) — not traversable.
+                online_n_hard_wall += 1
+        for _cell, ags in by_cell.items():
+            if len(ags) > 1:
+                online_n_collisions += 1
+        if _audit_prev_xy:
+            for a in names:
+                for b in names:
+                    if a >= b:
+                        continue
+                    pa, pb = _audit_prev_xy[a], _audit_prev_xy[b]
+                    ca, cb = cur_xy[a], cur_xy[b]
+                    if pa == cb and pb == ca and pa != pb:
+                        online_n_swaps += 1
+            for n in names:
+                pa = _audit_prev_xy[n]
+                pb = cur_xy[n]
+                dist = abs(pa[0] - pb[0]) + abs(pa[1] - pb[1])
+                pa_p = _audit_prev_pitch[n]
+                pb_p = cur_pitch[n]
+                dp = (pb_p - pa_p) % 360
+                # Pickup/unload must dwell 1s in place (loaded edge on stay).
+                prev_ld = bool(_audit_prev_loaded.get(n, False))
+                cur_ld = bool(cur_loaded[n])
+                if prev_ld != cur_ld and dist != 0:
+                    online_n_action_dwell += 1
+                if dist == 0:
+                    # In-place turn: ±90° or 180° in one second.
+                    if dp not in (0, 90, 180, 270):
+                        online_n_illegal_motion += 1
+                    continue
+                if dist != 1:
+                    online_n_illegal_motion += 1
+                    continue
+                # Cannot move and turn in the same second.
+                if pa_p != pb_p:
+                    online_n_illegal_motion += 1
+        _audit_prev_xy.clear()
+        _audit_prev_xy.update(cur_xy)
+        _audit_prev_pitch.clear()
+        _audit_prev_pitch.update(cur_pitch)
+        _audit_prev_loaded.clear()
+        _audit_prev_loaded.update(cur_loaded)
+
     def _write_tick(t: int) -> None:
         nonlocal viz_last_t
+        _audit_tick()
         block = [_row(n, t) for n in names]
         if skip_traj:
             # Keep only the latest pose row (enough for _last_*; no GB traj).
@@ -1081,395 +1389,6 @@ def solve(
     _write_tick(0)
     _flush_viz(force=True)
 
-    def _claim() -> None:
-        free_agvs = [
-            n
-            for n in names
-            if n not in assigned and n not in carrying and not loaded[n]
-        ]
-        for st, agv in list(approach_station.items()):
-            if agv not in assigned:
-                approach_station.pop(st, None)
-        occupied_stations = set(approach_station.keys())
-        busy = len(carrying) + len(assigned)
-        # Cap approachers so carriers keep right-of-way (state-based, not map-typed).
-        # FACN sets base_fleet_busy; busy_pulse can still temporarily lower it.
-        fleet_cap = effective_fleet_cap(
-            base_fleet_busy, progress, n_agents=len(names)
-        )
-        # Flood floor: ONLY mild-pack SH17-class (n≤9, near>80, obs<150).
-        # Synth-hard packing (obs≳150) deadlocks when forced to K≥7.
-        flood = (
-            facn is not None
-            and int(getattr(facn, "near_pad_deg2", 0) or 0) > 80
-            and len(names) <= 9
-            and (not extreme_pack)
-        )
-        if flood:
-            fleet_cap = max(int(fleet_cap), min(7, len(names)))
-        if serial_mode:
-            fleet_cap = 1
-        elif _pack_k_cap is not None:
-            fleet_cap = min(int(fleet_cap), int(_pack_k_cap))
-        # Keep classic approacher cap unless FACN explicitly raised Δ.
-        if flood:
-            max_assigned = min(3, max(2, int(fleet_cap) - len(carrying)))
-        elif facn is not None and int(getattr(facn, "delta", 0) or 0) > 0:
-            max_assigned = min(
-                max(3, int(fleet_cap) // 2),
-                max(2, int(fleet_cap) - len(carrying)),
-            )
-        else:
-            max_assigned = min(3, max(2, int(fleet_cap) - len(carrying)))
-        # Pulsed freeze after stall-drop (not permanent — avoids starvation).
-        if now < int(claim_freeze_until):
-            return
-        # Hard endgame: keep only inflight work — no new claims while busy.
-        if _endgame_hold() and (carrying or assigned):
-            return
-        for st in sorted(queues.keys()):
-            if not free_agvs:
-                break
-            if busy >= int(fleet_cap):
-                break
-            if len(assigned) >= int(max_assigned):
-                break
-            if not queues.get(st):
-                continue
-            if st in occupied_stations:
-                continue
-            pad = pickups.get(st)
-            if not pad:
-                continue
-            door = _pickup_approach(pad)
-            if door in blocked:
-                continue
-            task = queues[st][0]
-            agv = min(free_agvs, key=lambda n: (_spath(pose[n][:2], door), n))
-            assigned[agv] = dict(task)
-            last_unload_pad.pop(agv, None)
-            approach_station[st] = agv
-            free_agvs.remove(agv)
-            busy += 1
-
-    def _goals_and_priority() -> Dict[str, Cell]:
-        goals: Dict[str, Cell] = {}
-        hot: Set[Cell] = set()
-        for pad in pickups.values():
-            hot.add(_pickup_approach(pad))
-        for dname in dropoffs:
-            hot.update(unload_pads(dname))
-
-        for n in names:
-            cell = pose[n][:2]
-            if n in escape_goal and escape_ttl.get(n, 0) > 0:
-                goals[n] = escape_goal[n]
-                continue
-            if n in carrying:
-                task = carrying[n]
-                pads = unload_pads(str(task.get("destination") or ""))
-                # Prefer unload cells not occupied by idles (avoids pad camping).
-                idle_occ = {
-                    pose[a][:2]
-                    for a in names
-                    if a not in carrying and a not in assigned and a not in force_stay
-                }
-                goals[n] = (
-                    min(
-                        pads,
-                        key=lambda c: (
-                            1 if c in idle_occ else 0,
-                            _spath(cell, c),
-                            c,
-                        ),
-                    )
-                    if pads
-                    else cell
-                )
-            elif n in assigned:
-                task = assigned[n]
-                st = str(task.get("start_point") or "")
-                pad = pickups.get(st)
-                goals[n] = _pickup_approach(pad) if pad else cell
-            else:
-                park = home.get(n, cell)
-                if cell in hot:
-                    cands = [
-                        c for c in _neighbors4(cell) if c in free and c not in hot
-                    ]
-                    goals[n] = (
-                        min(cands, key=lambda c: (_manh(c, park), c))
-                        if cands
-                        else park
-                    )
-                else:
-                    goals[n] = park
-        # Congestion: rewrite idle goals off busy corridors (state-triggered).
-        if use_rrsc and should_idle_corridor_clear(
-            stall=stall,
-            carrying=set(carrying),
-            blocked_streak=blocked_streak,
-            remaining=int(total) - int(done),
-        ):
-            busy_names = set(carrying) | set(assigned)
-            if busy_names and rule_sys is not None:
-                bpath = collect_busy_path(
-                    names=names,
-                    poses=pose,
-                    goals=goals,
-                    blocked=blocked,
-                    busy=busy_names,
-                    rule_sys=rule_sys,
-                )
-                occ = {pose[a][:2] for a in names}
-                for n in names:
-                    if n in busy_names or n in force_stay:
-                        continue
-                    cur = pose[n][:2]
-                    # Do not park idle onto a cell within PAD_EVICT of any unload goal.
-                    g = idle_clear_goal(
-                        cur=cur,
-                        home=home.get(n, cur),
-                        busy_path=bpath,
-                        blocked=blocked,
-                        occupied=occ - {cur},
-                    )
-                    near_pad = any(
-                        _manh(g, goals[c]) <= 3 for c in carrying if c in goals
-                    )
-                    goals[n] = home.get(n, cur) if near_pad and home.get(n, cur) not in bpath else g
-        return goals
-
-    def _assign_escape() -> None:
-        occupied = {pose[n][:2] for n in names}
-        free_cells = sorted(c for c in free if c not in occupied)
-        if not free_cells:
-            return
-        for n in names:
-            if n in force_stay:
-                continue
-            # Idle / blocked agents escape earlier; carriers only if long wait.
-            if n in carrying and wait_pri.get(n, 0) < 80:
-                continue
-            if n in assigned and wait_pri.get(n, 0) < 40:
-                continue
-            cell = pose[n][:2]
-            # Idle: leave hot zones; busy: short detour then resume goal.
-            if n in carrying or n in assigned:
-                near = sorted(
-                    free_cells,
-                    key=lambda c: (_spath(cell, c), hash((n, c, now))),
-                )
-                # pick a cell 3..8 steps away (not map-far parking exile)
-                pick = near[min(len(near) - 1, 6)] if near else cell
-                escape_goal[n] = pick
-                escape_ttl[n] = 12
-            else:
-                far = max(
-                    free_cells, key=lambda c: (_spath(cell, c), hash((n, c, now)))
-                )
-                escape_goal[n] = far
-                escape_ttl[n] = 30
-            face_commit.pop(n, None)
-
-    def _try_pickup_rise() -> None:
-        for agv, task in list(assigned.items()):
-            st = str(task.get("start_point") or "")
-            pad = pickups.get(st)
-            if not pad:
-                continue
-            door = _pickup_approach(pad)
-            cell = pose[agv][:2]
-            if cell != door:
-                continue
-            last = _last_cell(agv)
-            if last != door:
-                continue
-            if _last_pitch(agv) != int(pose[agv][2]) % 360:
-                continue
-            q = queues.get(st) or []
-            if not q or str(q[0].get("task_id") or "") != str(task.get("task_id") or ""):
-                continue
-            q.pop(0)
-            if not q:
-                queues.pop(st, None)
-            else:
-                queues[st] = q
-            tid_s = str(task.get("task_id") or "")
-            pose[agv] = (door[0], door[1], _last_pitch(agv))
-            loaded[agv] = True
-            dest[agv] = str(task.get("destination") or "")
-            tid[agv] = tid_s
-            carrying[agv] = dict(task)
-            assigned.pop(agv, None)
-            last_unload_pad.pop(agv, None)
-            approach_station.pop(st, None)
-            wait_pri[agv] = 0.0
-            force_stay.add(agv)
-
-    def _try_unload() -> None:
-        nonlocal done
-        for agv, task in list(carrying.items()):
-            pads = set(unload_pads(str(task.get("destination") or "")))
-            cell = pose[agv][:2]
-            if cell not in pads:
-                continue
-            last = _last_cell(agv)
-            if last != cell:
-                continue
-            if _last_pitch(agv) != int(pose[agv][2]) % 360:
-                continue
-            tid_s = str(task.get("task_id") or "")
-            pose[agv] = (cell[0], cell[1], _last_pitch(agv))
-            loaded[agv] = False
-            dest[agv] = ""
-            tid[agv] = ""
-            carrying.pop(agv, None)
-            last_unload_pad[agv] = cell  # pad cell just vacated → egress priority
-            wait_pri[agv] = 0.0
-            force_stay.add(agv)
-            if tid_s and tid_s not in done_seen:
-                done_seen.add(tid_s)
-                done += 1
-
-    def _apply_desired(desired: Dict[str, Cell]) -> bool:
-        progressed = False
-        new_pose = dict(pose)
-        turned: Set[str] = set()
-
-        for n in list(face_commit.keys()):
-            pitch_c, ttl = face_commit[n]
-            ttl -= 1
-            if ttl <= 0:
-                face_commit.pop(n, None)
-            else:
-                face_commit[n] = (pitch_c, ttl)
-
-        for n in names:
-            if n in force_stay:
-                wait_pri[n] = float(wait_pri[n]) + 1.0
-                continue
-            cur = pose[n][:2]
-            pitch = int(pose[n][2]) % 360
-            want = desired.get(n, cur)
-            if want == cur:
-                wait_pri[n] = float(wait_pri[n]) + 1.0
-                continue
-            need = pitch_for_step(cur, want)
-            if need < 0:
-                wait_pri[n] = float(wait_pri[n]) + 1.0
-                continue
-            if pitch != need:
-                # Stall unlock: drop stale face lock so agents can reorient.
-                if n in face_commit and face_commit[n][0] != need:
-                    if stall < 30 and face_commit[n][1] > 0:
-                        wait_pri[n] = float(wait_pri[n]) + 1.0
-                        continue
-                    face_commit.pop(n, None)
-                chain = turn_pitch_chain(pitch, need)
-                if chain:
-                    new_pose[n] = (cur[0], cur[1], int(chain[0]) % 360)
-                    turned.add(n)
-                    face_commit[n] = (need, 6 if stall >= 30 else 12)
-                    progressed = True
-                    wait_pri[n] = 0.0
-                continue
-
-        movers: Dict[str, Cell] = {}
-        for n in names:
-            if n in force_stay or n in turned:
-                continue
-            cur = pose[n][:2]
-            pitch = int(new_pose[n][2]) % 360
-            want = desired.get(n, cur)
-            if want == cur:
-                continue
-            need = pitch_for_step(cur, want)
-            if need >= 0 and pitch == need:
-                movers[n] = want
-
-        occ_owner: Dict[Cell, str] = {pose[n][:2]: n for n in names}
-        final_move: Dict[str, Cell] = {}
-        order = sorted(
-            movers.keys(),
-            key=lambda n: (
-                -float(1e6 if n in carrying else 1e5 if n in assigned else 0)
-                - wait_pri[n],
-                n,
-            ),
-        )
-        # Head-on (A→B, B→A) is INVALID under MAPD rules — yield lower priority.
-        yield_stay: Set[str] = set()
-        for n in order:
-            if n in yield_stay:
-                continue
-            nxt = movers[n]
-            cur = pose[n][:2]
-            holder = occ_owner.get(nxt)
-            if holder is None or holder == n or holder not in movers:
-                continue
-            if movers.get(holder) != cur:
-                continue
-            # Higher priority (earlier in order) proceeds; other yields (stay).
-            yield_stay.add(holder)
-
-        for n in order:
-            if n in yield_stay:
-                continue
-            nxt = movers[n]
-            cur = pose[n][:2]
-            if nxt in move_blocked:
-                continue
-            holder = occ_owner.get(nxt)
-            if holder is not None and holder not in final_move:
-                continue
-            # Block the illegal swap edge even if holder somehow queued.
-            if holder is not None and final_move.get(holder) == cur:
-                continue
-            if occ_owner.get(cur) == n:
-                del occ_owner[cur]
-            occ_owner[nxt] = n
-            final_move[n] = nxt
-
-        for n, nxt in final_move.items():
-            pitch = int(new_pose[n][2]) % 360
-            new_pose[n] = (nxt[0], nxt[1], pitch)
-            progressed = True
-            wait_pri[n] = 0.0
-            face_commit.pop(n, None)
-
-        by_cell: Dict[Cell, List[str]] = {}
-        for n in names:
-            by_cell.setdefault(new_pose[n][:2], []).append(n)
-        for cell, ags in by_cell.items():
-            if len(ags) <= 1:
-                continue
-            natives = [n for n in ags if pose[n][:2] == cell]
-            if natives:
-                keep = sorted(
-                    natives,
-                    key=lambda n: (
-                        -float(1e6 if n in carrying else 1e5 if n in assigned else 0)
-                        - wait_pri[n],
-                        n,
-                    ),
-                )[0]
-            else:
-                keep = sorted(
-                    ags,
-                    key=lambda n: (
-                        -float(1e6 if n in carrying else 1e5 if n in assigned else 0)
-                        - wait_pri[n],
-                        n,
-                    ),
-                )[0]
-            for n in ags:
-                if n != keep:
-                    new_pose[n] = pose[n]
-
-        for n in names:
-            pose[n] = new_pose[n]
-        return progressed
 
     stall = 0
     last_done = 0
@@ -1499,6 +1418,7 @@ def solve(
 
         force_stay.clear()
         serial_skip_apply = False
+        serial_evacuees = set()
         for n in list(escape_ttl.keys()):
             escape_ttl[n] = int(escape_ttl[n]) - 1
             if escape_ttl[n] <= 0:
@@ -1509,14 +1429,17 @@ def solve(
             if serial_lead is not None and serial_lead not in carrying:
                 serial_lead = None
             if serial_lead is None and carrying:
+                _occ_elect = {pose[a][:2]: a for a in names}
+
                 def _sk(n: str):
                     cell = pose[n][:2]
                     task = carrying.get(n) or {}
                     pads = unload_pads(str(task.get("destination") or ""))
                     if not pads:
-                        return (1, 99, n)
+                        return (1, 1, 99, n)
                     best_reach = 999
                     best_manh = 99
+                    deadend_busy = 0
                     for p in pads:
                         best_manh = min(best_manh, _manh(cell, p))
                         if cell == p:
@@ -1525,11 +1448,37 @@ def solve(
                         pl = _bfs_path_cells(cell, p, move_blocked)
                         if pl:
                             best_reach = min(best_reach, len(pl))
+                        # Q8: deprioritize cul-de-sac pad if tube occupied.
+                        if (
+                            (bool(dense_maze) or bool(serial_pack))
+                            and _env_flag_on("GREED_DEADEND_TUBE", True)
+                        ):
+                            _pd = sum(
+                                1
+                                for nb in _neighbors4(p)
+                                if nb not in move_blocked
+                                and 1 <= nb[0] <= 20
+                                and 1 <= nb[1] <= 20
+                            )
+                            if _pd <= 1:
+                                for nb in _neighbors4(p):
+                                    if nb in move_blocked:
+                                        continue
+                                    who = _occ_elect.get(nb)
+                                    if who is not None and who != n:
+                                        deadend_busy = 1
+                                        break
+                                who_p = _occ_elect.get(p)
+                                if who_p is not None and who_p != n:
+                                    deadend_busy = 1
                     if best_reach < 999:
-                        return (0, best_reach, n)
-                    return (1, best_manh, n)
+                        return (deadend_busy, 0, best_reach, n)
+                    return (deadend_busy, 1, best_manh, n)
 
-                serial_lead = min(carrying, key=_sk)
+                _pool = [
+                    n for n in carrying if n not in serial_skip_leads
+                ] or list(carrying)
+                serial_lead = min(_pool, key=_sk)
                 wait_pri[serial_lead] = (
                     float(wait_pri.get(serial_lead, 0.0)) + 2000.0
                 )
@@ -1613,7 +1562,8 @@ def solve(
         # ON trapped Ratchet↔Ironhide in a 1-wide tube). Hard hold bypasses
         # cool but still respects endgame-unstuck ban.
         if (
-            _endgame_active()
+            use_serial
+            and _endgame_active()
             and not serial_mode
             and (bool(carrying) or bool(assigned))
             and int(now) >= int(serial_endgame_ban_until)
@@ -1649,8 +1599,10 @@ def solve(
 
         # Progress watchdog: no done↑ for 30s wall → serial + evacuate.
         if (
-            not serial_mode
+            use_serial
+            and not serial_mode
             and not _serial_reenter_blocked()
+            and not _mid_serial_enter_blocked()
             and not lifelong_random
             and int(done) < int(total)
             and (bool(carrying) or bool(assigned))
@@ -1668,6 +1620,24 @@ def solve(
                 f"approach={len(assigned)}",
                 flush=True,
             )
+
+        # Sticky ban window: drain without re-entering serial.
+        # v12 P2: also rotate preferred lead during ban (force-rot needs
+        # serial_mode; otherwise rot stays 0 while sticky plateau burns).
+        if (
+            not serial_mode
+            and int(mid_serial_sticky_done) >= 0
+            and int(done) == int(mid_serial_sticky_done)
+            and bool(is_synth)
+            and (bool(dense_maze) or bool(serial_pack))
+            and (not lifelong_random)
+            and (not _endgame_active())
+            and _env_flag_on("GREED_MID_BAN_DRAIN", True)
+            and now % 200 == 0
+            and int(done) < int(total)
+        ):
+            _evacuate_blockers(ttl=160)
+            _sticky_force_rotate_pick(tag="ban-drain")
 
         _claim()
         _try_pickup_rise()
@@ -1692,341 +1662,29 @@ def solve(
                 force_stay.add(agv)
         for agv in list(carrying.keys()):
             pads = set(unload_pads(str(carrying[agv].get("destination") or "")))
-            if pose[agv][:2] in pads:
-                force_stay.add(agv)
+            if pose[agv][:2] not in pads:
+                continue
+            # Serial: only the lead may dwell on a pad. Non-lead pad campers
+            # must remain movable so hole-cascade / retreat can unjam pockets.
+            if serial_mode and agv != serial_lead:
+                continue
+            force_stay.add(agv)
 
         if stall > 0 and stall % 120 == 0:
             _assign_escape()
 
-        def _release_approachers() -> int:
-            """Drop approach claims; FIFO heads stay in queues (never popped)."""
-            n_rel = 0
-            for agv in list(assigned.keys()):
-                task = assigned.pop(agv)
-                st = str(task.get("start_point") or "")
-                if approach_station.get(st) == agv:
-                    approach_station.pop(st, None)
-                wait_pri[agv] = 0.0
-                face_commit.pop(agv, None)
-                escape_goal.pop(agv, None)
-                escape_ttl.pop(agv, None)
-                n_rel += 1
-            return n_rel
 
-        def _evacuate_blockers(*, ttl: int = 48) -> int:
-            """Push non-carriers off carrier columns / clusters (multi-step escape).
-
-            Neighbor-only idle_clear fails when the corridor is fully packed —
-            every adjacent cell is occupied, so agents stay put. Far escape
-            goals are required to break SH03-style vertical-throat livelocks.
-            """
-            if not carrying:
-                return 0
-            carrier_cells = {pose[n][:2] for n in carrying}
-            carrier_cols = {c[0] for c in carrier_cells}
-            occupied = {pose[n][:2] for n in names}
-            free_pool = [c for c in free if c not in occupied]
-            if not free_pool:
-                return 0
-            n_esc = 0
-            for n in names:
-                if n in carrying or n in force_stay:
-                    continue
-                cell = pose[n][:2]
-                on_col = cell[0] in carrier_cols
-                near = min((_manh(cell, cc) for cc in carrier_cells), default=99)
-                if not on_col and near > 2 and n not in assigned:
-                    continue
-                if not free_pool:
-                    break
-                dest_c = max(
-                    free_pool,
-                    key=lambda c: (
-                        0 if c[0] in carrier_cols else 1,
-                        min((_manh(c, cc) for cc in carrier_cells), default=0),
-                        -_manh(c, cell),
-                        hash((n, c, now)),
-                    ),
-                )
-                free_pool = [c for c in free_pool if c != dest_c]
-                escape_goal[n] = dest_c
-                escape_ttl[n] = int(ttl)
-                face_commit.pop(n, None)
-                n_esc += 1
-            return n_esc
-
-        # --- AI livelock detect (pose-freeze, ~40 ticks) + path-guided unblock ---
-        _ll_feat = livelock_det.observe(
-            t=int(now),
-            poses=pose,
-            carrying=set(carrying),
-            assigned=set(assigned),
-            pending=int(_queue_pending()),
-            stall=int(stall),
-        )
-        _ai_detect = (
-            livelock_mode in ("full", "detect")
-            and livelock_det.should_unlock(t=int(now), feat=_ll_feat)
-        )
-
-        # Soft corridor unlock (stall clock) — used by off/plan, or as detect fallback.
-        # SH17-class: much higher threshold + short freeze so unlock does not thrash.
-        _rem = int(total) - int(done)
-        if unlock_gated:
-            # Endgame: unlock more often — each soft cycle only frees ~1 task.
-            if _rem <= 10:
-                _soft_th, _soft_cd = 220, 280
-            elif _rem <= 25:
-                _soft_th, _soft_cd = 320, 400
-            else:
-                _soft_th, _soft_cd = 550, 800
-        else:
-            _soft_th = 300
-            _soft_cd = 250
-        _want_soft = (
-            (not _ai_detect)
-            and (use_rrsc or use_rules or lifelong_random)
-            and bool(carrying)
-            and int(stall) >= int(_soft_th)
-            and (
-                bool(assigned)
-                or int(stall) >= (int(_soft_th) + 150)
-                or _rem <= 8
-            )
-        )
-        _do_unlock = (_ai_detect or _want_soft) and (
-            now - int(last_stall_drop_t)
-        ) >= (60 if _ai_detect else int(_soft_cd))
-        if _do_unlock:
-            use_plan = (not unlock_gated) and livelock_mode in ("full", "plan") and (
-                _ai_detect or livelock_mode == "plan"
-            )
-            tag = (
-                "livelock-AI"
-                if (_ai_detect and livelock_mode == "full")
-                else (
-                    "livelock-detect"
-                    if (_ai_detect and livelock_mode == "detect")
-                    else (
-                        "livelock-plan"
-                        if (use_plan and livelock_mode == "plan")
-                        else "corridor-unlock soft"
-                    )
-                )
-            )
-            if int(done) == int(last_unlock_done):
-                unlock_no_prog += 1
-            else:
-                unlock_no_prog = 0
-            last_unlock_done = int(done)
-            if use_plan:
-                _pre_goals = _goals_and_priority()
-                plan = plan_unblock(
-                    names=names,
-                    poses=pose,
-                    goals=_pre_goals,
-                    carrying=set(carrying),
-                    assigned=set(assigned),
-                    blocked=blocked,
-                    free=free,
-                    escape_ttl=64,
-                )
-                n_rel = 0
-                for agv in list(plan.release):
-                    if agv not in assigned:
-                        continue
-                    task = assigned.pop(agv)
-                    st = str(task.get("start_point") or "")
-                    if approach_station.get(st) == agv:
-                        approach_station.pop(st, None)
-                    wait_pri[agv] = 0.0
-                    face_commit.pop(agv, None)
-                    n_rel += 1
-                if _ll_feat.carrier_blocked >= 0.5 and assigned:
-                    n_rel += _release_approachers()
-                n_esc = 0
-                for agv, dest_c in plan.escape.items():
-                    if agv in carrying or agv in force_stay:
-                        continue
-                    escape_goal[agv] = dest_c
-                    escape_ttl[agv] = 64
-                    face_commit.pop(agv, None)
-                    n_esc += 1
-                for agv in plan.boost_carriers:
-                    wait_pri[agv] = float(wait_pri.get(agv, 0.0)) + 500.0
-                n_crit = len(plan.critical_cells)
-            else:
-                n_rel = _release_approachers()
-                n_esc = _evacuate_blockers(ttl=72 if unlock_gated else 56)
-                n_crit = 0
-                # SH17 soft path: also path-guided escapes (evacuate alone is thin).
-                if unlock_gated:
-                    _pre_goals = _goals_and_priority()
-                    plan = plan_unblock(
-                        names=names,
-                        poses=pose,
-                        goals=_pre_goals,
-                        carrying=set(carrying),
-                        assigned=set(assigned),
-                        blocked=blocked,
-                        free=free,
-                        escape_ttl=72,
-                    )
-                    for agv, dest_c in plan.escape.items():
-                        if agv in carrying or agv in force_stay:
-                            continue
-                        if agv in escape_goal:
-                            continue
-                        escape_goal[agv] = dest_c
-                        escape_ttl[agv] = 72
-                        face_commit.pop(agv, None)
-                        n_esc += 1
-                    for agv in plan.boost_carriers:
-                        wait_pri[agv] = float(wait_pri.get(agv, 0.0)) + 800.0
-                    n_crit = len(plan.critical_cells)
-            face_commit.clear()
-            sticky_winners.clear()
-            last_stall_drop_t = int(now)
-            # SH17-class: avoid long claim_freeze (starves recovery).
-            claim_freeze_until = int(now) + (
-                8 if unlock_gated else (70 if use_plan else 80)
-            )
-            if _ai_detect:
-                livelock_det.mark_fired(int(now))
-            if lifelong_random and (_ai_detect or int(stall) >= 400):
-                stream_on = True
-            print(
-                f"[greed_coop] {tag} t={now} stall={stall} "
-                f"score={_ll_feat.score:.2f} freeze={_ll_feat.freeze_frac:.2f} "
-                f"cblock={_ll_feat.carrier_blocked:.2f} "
-                f"done={done}/{total} released={n_rel} escape={n_esc} "
-                f"crit={n_crit} noprog={unlock_no_prog} "
-                f"freeze->{claim_freeze_until}",
-                flush=True,
-            )
-            # Deep SH17 stall: clear lock so contested gate can re-pick holder.
-            if unlock_gated:
-                progress.lock_holder = None
-                progress.lock_pad = None
-                progress.lock_ttl = 0
-                stall = 0
-                livelock_det.reset()
-            # Serial completion: packed-map unlock, OR any-map long stall (P1).
-            # Also enter when only an approacher is stuck (carry=0).
-            _serial_want = (
-                not serial_mode
-                and not _serial_reenter_blocked()
-                and (bool(carrying) or bool(assigned))
-                and (
-                    int(stall) >= int(_stall_serial_th)
-                    or (
-                        (serial_pack or dense_maze)
-                        and (
-                            (unlock_no_prog >= 3 and int(done) >= 1)
-                            or unlock_no_prog >= 5
-                        )
-                    )
-                )
-            )
-            if _serial_want:
-                serial_mode = True
-                _enter_serial_fleet()
-                claim_freeze_until = int(now)
-                if carrying:
-                    n_rel += _release_approachers()
-
-                    def _lead_key(n: str):
-                        cell = pose[n][:2]
-                        task = carrying.get(n) or {}
-                        pads = unload_pads(str(task.get("destination") or ""))
-                        if not pads:
-                            return (1, 99, n)
-                        best_reach = 999
-                        best_manh = 99
-                        for p in pads:
-                            best_manh = min(best_manh, _manh(cell, p))
-                            if cell == p:
-                                best_reach = 0
-                                continue
-                            pl = _bfs_path_cells(cell, p, move_blocked)
-                            if pl:
-                                best_reach = min(best_reach, len(pl))
-                        if best_reach < 999:
-                            return (0, best_reach, n)
-                        return (1, best_manh, n)
-
-                    lead = min(carrying, key=_lead_key)
-                    serial_lead = lead
-                    serial_hold = set()
-                    wait_pri[lead] = float(wait_pri.get(lead, 0.0)) + 2000.0
-                    escape_goal.pop(lead, None)
-                    escape_ttl.pop(lead, None)
-                    _ltask = carrying.get(lead) or {}
-                    _lpads = unload_pads(str(_ltask.get("destination") or ""))
-                    lead_path: Set[Cell] = set()
-                    if _lpads and lead in pose:
-                        lead_path = set(
-                            _bfs_path_cells(
-                                pose[lead][:2], _lpads[0], move_blocked
-                            )[:16]
-                        )
-                        lead_path.add(pose[lead][:2])
-                        lead_path.update(_lpads)
-                    for agv in names:
-                        if agv == lead or agv in force_stay:
-                            continue
-                        if agv in assigned:
-                            task = assigned.pop(agv)
-                            st = str(task.get("start_point") or "")
-                            if approach_station.get(st) == agv:
-                                approach_station.pop(st, None)
-                        park_c = home.get(agv)
-                        if park_c is not None and park_c not in lead_path:
-                            escape_goal[agv] = park_c
-                            escape_ttl[agv] = 220
-                        face_commit.pop(agv, None)
-                    progress.lock_holder = lead
-                    progress.lock_pad = _lpads[0] if _lpads else None
-                    progress.lock_ttl = 240
-                    print(
-                        f"[greed_coop] serial-mode ON t={now} lead={lead} "
-                        f"done={done}/{total} carry={len(carrying)} "
-                        f"path={len(lead_path)}",
-                        flush=True,
-                    )
-                else:
-                    serial_lead = None
-                    print(
-                        f"[greed_coop] serial-mode ON t={now} lead=None "
-                        f"done={done}/{total} approach={len(assigned)}",
-                        flush=True,
-                    )
-
-        # Enter serial even when unlock cannot fire (carry=0, approacher stuck).
-        # P1: no dense/serial_pack gate — long stall alone is enough.
-        if (
-            not serial_mode
-            and not _serial_reenter_blocked()
-            and int(stall) >= int(_stall_serial_th)
-            and (bool(carrying) or bool(assigned))
-        ):
-            serial_mode = True
-            _enter_serial_fleet()
-            claim_freeze_until = int(now)
-            serial_lead = None
-            print(
-                f"[greed_coop] serial-mode ON (stall) t={now} "
-                f"done={done}/{total} carry={len(carrying)} "
-                f"approach={len(assigned)}",
-                flush=True,
-            )
+        # --- AI livelock detect + soft unlock + serial enter ---
+        _sync_ctx()
+        recovery_mod.tick_recovery(ctx)
+        _load_ctx()
 
         true_goals = _goals_and_priority()
         goals = dict(true_goals)
         # Pad-egress (every tick): motion goals + meet_pri; keep true unload goals.
         # Serial mode: skip egress/contested rewrites so the lead keeps a direct
         # unload goal (those gates are what freeze cblock=0 jams).
-        if use_rrsc and not serial_mode:
+        if use_rrsc and not serial_mode and use_pgcp:
             eg0 = int(progress.n_pad_egress)
             _pos = {n: pose[n][:2] for n in names}
             goals, meet_pri = apply_pad_egress(
@@ -2153,1261 +1811,21 @@ def solve(
 
         active = [n for n in names if n not in force_stay]
         pos_now = {n: pose[n][:2] for n in names}
-        # Serial: hard-step sole approacher to pickup door when no carrier.
-        if (
-            use_rrsc
-            and serial_mode
-            and serial_lead is None
-            and not carrying
-            and assigned
-        ):
-            # Legal 1-step only — no teleport / multi-cell pose writes.
-            n_rrsc_ticks += 1
-            # Starved pickup under serial: drop back to parallel RRSC.
-            # Hard endgame: never OFF — keep single-file until last tasks finish.
-            if int(stall) >= 240 and not _endgame_hold():
-                print(
-                    f"[greed_coop] serial-mode OFF (no-carry) t={now} "
-                    f"done={done}/{total} approach={len(assigned)}",
-                    flush=True,
-                )
-                _exit_serial_fleet(cool=300)
-                desired = {n: pose[n][:2] for n in names}
-                serial_skip_apply = True
-            else:
-                agv = min(assigned.keys())
-                task = assigned[agv]
-                st = str(task.get("start_point") or "")
-                pad = pickups.get(st)
-                door = _pickup_approach(pad) if pad else pose[agv][:2]
-                cur = pose[agv][:2]
-                desired = {n: pose[n][:2] for n in names}
-                path = _bfs_path_cells(cur, door, move_blocked)
-                soft_blk = set(move_blocked)
-                for n in names:
-                    if n == agv:
-                        continue
-                    soft_blk.add(pose[n][:2])
-                clear_path = _bfs_path_cells(cur, door, soft_blk)
-                path = clear_path if clear_path else path
-                corridor = set(path[:16]) if path else set()
-                corridor.add(door)
-                occ = {pose[n][:2]: n for n in names}
-
-                def _nudge(other: str, keep: Set[Cell]) -> Optional[Cell]:
-                    cell = pose[other][:2]
-                    hard: List[Cell] = []
-                    soft: List[Cell] = []
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        nxt = (cell[0] + dx, cell[1] + dy)
-                        if (
-                            nxt in move_blocked
-                            or not (1 <= nxt[0] <= 20 and 1 <= nxt[1] <= 20)
-                            or occ.get(nxt) is not None
-                        ):
-                            continue
-                        (soft if nxt in keep else hard).append(nxt)
-                    pool = hard or soft
-                    if not pool:
-                        return None
-                    return min(
-                        pool,
-                        key=lambda c: (
-                            0 if c not in keep else 1,
-                            -min((_manh(c, k) for k in keep), default=0),
-                            c,
-                        ),
-                    )
-
-                if cur == door:
-                    force_stay.add(agv)
-                elif path:
-                    nxt = path[0]
-                    who = occ.get(nxt)
-                    if who is not None and who != agv:
-                        nudge = _nudge(who, corridor | {nxt})
-                        if nudge is not None:
-                            desired[who] = nudge
-                            wait_pri[who] = (
-                                float(wait_pri.get(who, 0.0)) + 200.0
-                            )
-                        desired[agv] = cur
-                    else:
-                        desired[agv] = nxt
-                        wait_pri[agv] = (
-                            float(wait_pri.get(agv, 0.0)) + 2000.0
-                        )
-                # Single-file: at most one non-stay desired.
-                movers = [
-                    n
-                    for n in names
-                    if desired.get(n, pose[n][:2]) != pose[n][:2]
-                ]
-                if len(movers) > 1:
-                    keep = agv if agv in movers else movers[0]
-                    # Prefer clearing the door blocker over the approacher.
-                    if path:
-                        who = occ.get(path[0])
-                        if who in movers:
-                            keep = who
-                    for n in movers:
-                        if n != keep:
-                            desired[n] = pose[n][:2]
-                last_yielders = set()
-                for n in names:
-                    blocked_streak[n] = 0
-                serial_skip_apply = False
-        # Serial: single-file legal sliding (hole-hold). No snap / multi-move.
-        elif use_rrsc and serial_mode and serial_lead:
-            n_rrsc_ticks += 1
-            if serial_retreat_ttl > 0:
-                serial_retreat_ttl -= 1
-            escape_goal.pop(serial_lead, None)
-            escape_ttl.pop(serial_lead, None)
-            _ltask = carrying.get(serial_lead) or {}
-            _lpads = unload_pads(str(_ltask.get("destination") or ""))
-            lead_cur = pose[serial_lead][:2]
-            lead_goal = lead_cur
-            occ = {pose[n][:2]: n for n in names}
-            _pad_set = set(_lpads) if _lpads else set()
-            # Soft blocks (peers) built early so pad pick can prefer a clear lane.
-            soft_blk = set(move_blocked)
-            for n in names:
-                if n == serial_lead:
-                    continue
-                cell = pose[n][:2]
-                if cell in _pad_set:
-                    continue
-                soft_blk.add(cell)
-            prefer_clear = (
-                serial_stuck_ticks >= 16
-                or serial_ticks_since_unload >= 80
-                or _endgame_active()
-            )
-            if _lpads:
-                cands = sorted(_lpads, key=lambda c: (_manh(lead_cur, c), c))
-                lead_goal = cands[0]
-                empty_first = sorted(
-                    cands,
-                    key=lambda c: (
-                        0
-                        if (
-                            occ.get(c) is None or occ.get(c) == serial_lead
-                        )
-                        else 1,
-                        # When stuck/endgame, prefer peer-clear soft path.
-                        0
-                        if (
-                            prefer_clear
-                            and (
-                                lead_cur == c
-                                or _bfs_path_cells(
-                                    lead_cur, c, soft_blk - {c}
-                                )
-                            )
-                        )
-                        else 1,
-                        _manh(lead_cur, c),
-                        c,
-                    ),
-                )
-                for c in empty_first:
-                    if lead_cur == c or _bfs_path_cells(
-                        lead_cur, c, move_blocked
-                    ):
-                        lead_goal = c
-                        break
-            goals[serial_lead] = lead_goal
-            # Prefer an agent-aware path, but never drop a hard wall path —
-            # empty soft BFS used to zero ``path`` and freeze serial forever.
-            # Path on move_blocked (stations traversable); soft adds peers.
-            soft_blk.discard(lead_goal)
-            hard_path = _bfs_path_cells(lead_cur, lead_goal, move_blocked)
-            clear_path = _bfs_path_cells(lead_cur, lead_goal, soft_blk)
-            path = clear_path if clear_path else hard_path
-            if not path and _lpads:
-                for c in sorted(
-                    _lpads, key=lambda x: (_manh(lead_cur, x), x)
-                ):
-                    alt = _bfs_path_cells(lead_cur, c, move_blocked)
-                    if alt or lead_cur == c:
-                        lead_goal = c
-                        goals[serial_lead] = lead_goal
-                        path = alt
-                        break
-
-            serial_ticks_since_unload += 1
-            if serial_last_cell == lead_cur:
-                serial_stuck_ticks += 1
-            else:
-                serial_stuck_ticks = 0
-            serial_last_cell = lead_cur
-
-            desired = {n: pose[n][:2] for n in names}
-            corridor = set(path[:20]) if path else set()
-            corridor.add(lead_goal)
-            on_pad = bool(_lpads) and lead_cur in _pad_set
-            keep_path: Set[Cell] = set(path[:20]) | {lead_goal} if path else {lead_goal}
-            moved_one: Optional[str] = None
-            _ldest = str(_ltask.get("destination") or "")
-            _lstation = dropoffs.get(_ldest)
-
-            # Hole cells: empty neighbors of lead usable by sealed blockers
-            # while retreat_ttl holds (lead must not reclaim yet).
-            hole: Set[Cell] = set()
-            if serial_retreat_ttl > 0:
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    h = (lead_cur[0] + dx, lead_cur[1] + dy)
-                    if (
-                        h in move_blocked
-                        or h == lead_goal
-                        or occ.get(h) is not None
-                        or not (1 <= h[0] <= 20 and 1 <= h[1] <= 20)
-                    ):
-                        continue
-                    if h in keep_path or _manh(h, lead_goal) <= 2:
-                        hole.add(h)
-
-            def _empty_neigh(
-                agv: str, *, leave_tube: bool = False
-            ) -> List[Cell]:
-                cell = pose[agv][:2]
-                out: List[Cell] = []
-                forbid: Set[Cell] = set()
-                if leave_tube and agv not in carrying:
-                    forbid |= set(keep_path)
-                    forbid.add(lead_goal)
-                    if _lstation is not None:
-                        forbid.add(_lstation)
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    cand = (cell[0] + dx, cell[1] + dy)
-                    if (
-                        cand in move_blocked
-                        or cand == lead_cur
-                        or cand in forbid
-                        or not (1 <= cand[0] <= 20 and 1 <= cand[1] <= 20)
-                    ):
-                        continue
-                    if occ.get(cand) is None:
-                        out.append(cand)
-                for h in hole:
-                    # Hole is always allowed — it's the unpack exit.
-                    if _manh(cell, h) == 1 and h not in out:
-                        out.append(h)
-                return out
-
-            def _evacuate_pad_sitter() -> bool:
-                """Single-pad dead-end: clear station then move pad blocker on it."""
-                nonlocal moved_one
-                if _lstation is None:
-                    return False
-                # First clear a foreign body sitting on the station cell.
-                st_who = occ.get(_lstation)
-                if st_who is not None and st_who != serial_lead:
-                    st_cell = pose[st_who][:2]
-                    opts: List[Cell] = []
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        cand = (st_cell[0] + dx, st_cell[1] + dy)
-                        if (
-                            cand in move_blocked
-                            or cand == lead_cur
-                            or cand == lead_goal
-                            or occ.get(cand) is not None
-                            or not (1 <= cand[0] <= 20 and 1 <= cand[1] <= 20)
-                        ):
-                            continue
-                        opts.append(cand)
-                    if opts:
-                        # Prefer leaving the tube entirely.
-                        pick = min(
-                            opts,
-                            key=lambda c: (
-                                0 if c not in keep_path else 1,
-                                -_manh(c, lead_goal),
-                                c,
-                            ),
-                        )
-                        force_stay.discard(st_who)
-                        desired[st_who] = pick
-                        wait_pri[st_who] = (
-                            float(wait_pri.get(st_who, 0.0)) + 12000.0
-                        )
-                        # Do not clear face_commit — popping every tick
-                        # prevents the turn-then-move from ever completing.
-                        moved_one = st_who
-                        return True
-                sitter = occ.get(lead_goal)
-                if sitter is None or sitter == serial_lead:
-                    return False
-                # Already their unload: let pad-yield hand them the lead.
-                if sitter in carrying:
-                    sp = set(
-                        unload_pads(
-                            str(
-                                (carrying.get(sitter) or {}).get(
-                                    "destination"
-                                )
-                                or ""
-                            )
-                        )
-                    )
-                    if lead_goal in sp:
-                        return False
-                scell = pose[sitter][:2]
-                if scell != lead_goal:
-                    return False
-                # Prefer corridor/hole over station so we don't shove idle
-                # agents into a dead-end station that only exits via this pad.
-                opts2: List[Cell] = []
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    cand = (scell[0] + dx, scell[1] + dy)
-                    if (
-                        cand in move_blocked
-                        or cand == lead_cur
-                        or occ.get(cand) is not None
-                        or not (1 <= cand[0] <= 20 and 1 <= cand[1] <= 20)
-                    ):
-                        continue
-                    opts2.append(cand)
-                for h in hole:
-                    if _manh(scell, h) == 1 and h not in opts2 and h != lead_cur:
-                        opts2.append(h)
-                if not opts2:
-                    return False
-                non_st = [c for c in opts2 if c != _lstation]
-                pool = non_st or opts2
-                pick2 = min(
-                    pool,
-                    key=lambda c: (
-                        0 if c in hole else 1,
-                        0 if c not in keep_path else 1,
-                        -_manh(c, lead_goal),
-                        c,
-                    ),
-                )
-                force_stay.discard(sitter)
-                serial_drain_from[sitter] = scell
-                desired[sitter] = pick2
-                wait_pri[sitter] = float(wait_pri.get(sitter, 0.0)) + 12000.0
-                moved_one = sitter
-                return True
-
-            def _drain_one() -> bool:
-                nonlocal moved_one
-                nxt = path[0] if path else lead_goal
-                # Prefer occupant of next cell / lead goal.
-                pool: List[str] = []
-                for must in (nxt, lead_goal):
-                    who = occ.get(must)
-                    if who is not None and who != serial_lead:
-                        leave = who not in carrying
-                        if _empty_neigh(who, leave_tube=leave):
-                            pool = [who]
-                        break
-                if not pool:
-                    pool = [
-                        n
-                        for n in names
-                        if n != serial_lead
-                        and (
-                            pose[n][:2] in keep_path
-                            or pose[n][:2] == lead_goal
-                            or _manh(pose[n][:2], lead_cur) <= 2
-                        )
-                        and _empty_neigh(
-                            n, leave_tube=(n not in carrying)
-                        )
-                    ]
-                if not pool:
-                    return False
-                best: Optional[Tuple[Tuple, str, Cell]] = None
-                for n in pool:
-                    cell = pose[n][:2]
-                    raw = _empty_neigh(
-                        n, leave_tube=(n not in carrying)
-                    )
-                    prev_from = serial_drain_from.get(n)
-                    no_rev = [c for c in raw if c != prev_from] or list(raw)
-                    # Own unload pad OK; otherwise forbid returning to lead_goal.
-                    own_pads = set()
-                    if n in carrying:
-                        own_pads = set(
-                            unload_pads(
-                                str(
-                                    (carrying.get(n) or {}).get("destination")
-                                    or ""
-                                )
-                            )
-                        )
-                    no_goal = [
-                        c
-                        for c in no_rev
-                        if c != lead_goal or c in own_pads
-                    ] or list(no_rev)
-                    if not no_goal:
-                        continue
-
-                    def _tgt_key(c: Cell):
-                        # Pad/tube sitter: leave the tube — never bounce
-                        # pad↔station (10594). Prefer hole / off-corridor.
-                        if cell == lead_goal or cell == nxt:
-                            into_approach = (
-                                1
-                                if (c in keep_path and c != lead_goal)
-                                else 0
-                            )
-                            # Prefer NOT sitting on station (was inverted).
-                            on_station = (
-                                1
-                                if (
-                                    _lstation is not None and c == _lstation
-                                )
-                                else 0
-                            )
-                            return (
-                                into_approach,
-                                on_station,
-                                0 if c in hole else 1,
-                                -_manh(c, lead_goal),
-                                c,
-                            )
-                        off = c not in keep_path
-                        return (
-                            0 if off else 1,
-                            0 if c != lead_goal else 1,
-                            1
-                            if (
-                                _lstation is not None and c == _lstation
-                            )
-                            else 0,
-                            -_manh(c, lead_cur),
-                            c,
-                        )
-
-                    pick = min(no_goal, key=_tgt_key)
-                    score = (
-                        0 if cell == lead_goal or cell == nxt else 1,
-                        0 if cell in keep_path else 1,
-                        _manh(cell, lead_cur),
-                        0 if pick not in keep_path else 1,
-                        0
-                        if (
-                            _lstation is not None and pick == _lstation
-                        )
-                        else 1,
-                        n,
-                    )
-                    if best is None or score < best[0]:
-                        best = (score, n, pick)
-                if best is None:
-                    return False
-                _, other, tgt = best
-                serial_drain_from[other] = pose[other][:2]
-                desired[other] = tgt
-                wait_pri[other] = float(wait_pri.get(other, 0.0)) + 9000.0
-                moved_one = other
-                return True
-
-            def _lead_retreat() -> bool:
-                nonlocal moved_one, serial_retreat_ttl
-                retreat_opts: List[Cell] = []
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    cand = (lead_cur[0] + dx, lead_cur[1] + dy)
-                    if (
-                        (path and cand == path[0])
-                        or cand in move_blocked
-                        or cand in corridor
-                        or cand == lead_goal
-                        or occ.get(cand) is not None
-                        or not (1 <= cand[0] <= 20 and 1 <= cand[1] <= 20)
-                    ):
-                        continue
-                    if _manh(cand, lead_goal) < _manh(lead_cur, lead_goal):
-                        continue
-                    retreat_opts.append(cand)
-                if not retreat_opts:
-                    return False
-                pick = max(
-                    retreat_opts,
-                    key=lambda c: (
-                        _manh(c, lead_goal),
-                        _manh(c, path[0]) if path else 0,
-                        c,
-                    ),
-                )
-                desired[serial_lead] = pick
-                wait_pri[serial_lead] = (
-                    float(wait_pri.get(serial_lead, 0.0)) + 9500.0
-                )
-                moved_one = serial_lead
-                serial_retreat_ttl = max(serial_retreat_ttl, 48)
-                return True
-
-            if on_pad and serial_lead in carrying:
-                force_stay.add(serial_lead)
-                desired[serial_lead] = lead_cur
-                # At most one neighbor yields off the pad.
-                for other in list(names):
-                    if other == serial_lead:
-                        continue
-                    if _manh(pose[other][:2], lead_cur) > 1:
-                        continue
-                    opts = _empty_neigh(other)
-                    if not opts:
-                        continue
-                    pick = min(
-                        opts,
-                        key=lambda c: (
-                            0 if c not in keep_path else 1,
-                            -_manh(c, lead_cur),
-                            c,
-                        ),
-                    )
-                    desired[other] = pick
-                    moved_one = other
-                    break
-            elif (
-                occ.get(lead_goal) not in (None, serial_lead)
-                and _manh(lead_cur, lead_goal) == 1
-                and _lead_retreat()
-            ):
-                # Dead-end unpack chain: lead vacates approach cell; pad sitter
-                # steps into that cell same tick (lead applies first via pri).
-                hole_cell = lead_cur
-                hole.add(hole_cell)
-                sitter = occ.get(lead_goal)
-                if (
-                    sitter is not None
-                    and sitter != serial_lead
-                    and _manh(pose[sitter][:2], hole_cell) == 1
-                    and hole_cell not in move_blocked
-                ):
-                    force_stay.discard(sitter)
-                    desired[sitter] = hole_cell
-                    wait_pri[sitter] = (
-                        float(wait_pri.get(sitter, 0.0)) + 12000.0
-                    )
-                    moved_one = sitter
-                elif not _evacuate_pad_sitter():
-                    _drain_one()
-            elif (
-                path
-                and occ.get(path[0]) not in (None, serial_lead)
-                and occ.get(path[0]) not in carrying
-                and _manh(lead_cur, path[0]) == 1
-                # Endgame long-stall: retreat↔enter oscillates in 1-wide tubes
-                # (10079 Ratchet↔Ironhide). Let endgame shove / alt-pad handle.
-                and not (
-                    _endgame_active() and serial_ticks_since_unload >= 80
-                )
-                and _lead_retreat()
-            ):
-                # Idle on path[0] (10594 Smokescreen): unpack via lead hole
-                # instead of shoving them pad↔station forever.
-                hole_cell = lead_cur
-                hole.add(hole_cell)
-                sitter = occ.get(path[0])
-                if (
-                    sitter is not None
-                    and sitter != serial_lead
-                    and _manh(pose[sitter][:2], hole_cell) == 1
-                    and hole_cell not in move_blocked
-                ):
-                    force_stay.discard(sitter)
-                    desired[sitter] = hole_cell
-                    wait_pri[sitter] = (
-                        float(wait_pri.get(sitter, 0.0)) + 12000.0
-                    )
-                    wait_pri[serial_lead] = max(
-                        float(wait_pri.get(serial_lead, 0.0)),
-                        float(wait_pri.get(sitter, 0.0)) + 100.0,
-                    )
-                    # Park them away so they don't bounce back onto the path
-                    # when hole-hold expires.
-                    park_c = home.get(sitter)
-                    if park_c is not None:
-                        escape_goal[sitter] = park_c
-                        escape_ttl[sitter] = 240
-                    serial_retreat_ttl = max(int(serial_retreat_ttl), 96)
-                    moved_one = sitter
-                else:
-                    _drain_one()
-            # Only freeze lead to evacuate when the unload pad itself is held.
-            # Station-only squatters must NOT steal the mover slot while pad is
-            # free (10594: Smokescreen@station forever blocked Hound@approach).
-            elif (
-                occ.get(lead_goal) not in (None, serial_lead)
-                and _evacuate_pad_sitter()
-            ):
-                desired[serial_lead] = lead_cur
-            elif path:
-                nxt = path[0]
-                blocker = occ.get(nxt)
-                if (
-                    blocker is not None
-                    and blocker != serial_lead
-                    and blocker in carrying
-                    and int(now) >= int(serial_rotate_cool_until)
-                ):
-                    b_pads = set(
-                        unload_pads(
-                            str(
-                                (carrying.get(blocker) or {}).get(
-                                    "destination"
-                                )
-                                or ""
-                            )
-                        )
-                    )
-                    # Only yield when blocker already sits on their unload pad.
-                    if nxt in b_pads:
-                        serial_lead = blocker
-                        serial_stuck_ticks = 0
-                        serial_last_cell = None
-                        serial_retreat_ttl = 0
-                        lead_cur = pose[serial_lead][:2]
-                        force_stay.add(serial_lead)
-                        desired[serial_lead] = lead_cur
-                        path = []
-                        blocker = None
-                        serial_rotate_cool_until = int(now) + 80
-
-                if path and not (
-                    lead_cur in _pad_set and serial_lead in carrying
-                ):
-                    nxt_cell = path[0]
-                    nxt_free = occ.get(nxt_cell) in (None, serial_lead)
-                    # Clear hole-hold when the next step is open near the pad —
-                    # never retreat again while waiting out ttl (tube oscillation).
-                    if nxt_free and (
-                        nxt_cell == lead_goal
-                        or _manh(lead_cur, lead_goal) <= 2
-                    ):
-                        serial_retreat_ttl = 0
-                    can_resume = bool(nxt_free and serial_retreat_ttl <= 0)
-                    if can_resume:
-                        desired[serial_lead] = nxt_cell
-                        wait_pri[serial_lead] = (
-                            float(wait_pri.get(serial_lead, 0.0)) + 2000.0
-                        )
-                        moved_one = serial_lead
-                    elif nxt_free:
-                        # Hole-hold: stay put, but keep draining pad/tube sitters
-                        # into the free hole (else Jazz@pad+Prowl@station freezes).
-                        desired[serial_lead] = lead_cur
-                        if not _evacuate_pad_sitter():
-                            if _drain_one():
-                                serial_retreat_ttl = min(
-                                    serial_retreat_ttl, 2
-                                )
-                    else:
-                        desired[serial_lead] = lead_cur
-                        nxt_who = occ.get(nxt_cell)
-                        parked = False
-                        # Idle with park-away: step toward home, not pad/station.
-                        if (
-                            nxt_who is not None
-                            and nxt_who != serial_lead
-                            and nxt_who not in carrying
-                            and nxt_who in escape_goal
-                        ):
-                            park = escape_goal[nxt_who]
-                            cur_b = pose[nxt_who][:2]
-                            step = _bfs_path_cells(
-                                cur_b, park, move_blocked
-                            )
-                            cand = step[0] if step else None
-                            if cand is not None and (
-                                cand == lead_goal
-                                or (
-                                    _lstation is not None
-                                    and cand == _lstation
-                                )
-                            ):
-                                alt = [
-                                    c
-                                    for c in _empty_neigh(nxt_who)
-                                    if c != lead_goal and c != _lstation
-                                ]
-                                if alt:
-                                    cand = max(
-                                        alt,
-                                        key=lambda c: _manh(c, lead_goal),
-                                    )
-                                else:
-                                    cand = None
-                            if cand is not None and occ.get(cand) in (
-                                None,
-                                nxt_who,
-                            ):
-                                force_stay.discard(nxt_who)
-                                desired[nxt_who] = cand
-                                wait_pri[nxt_who] = (
-                                    float(wait_pri.get(nxt_who, 0.0))
-                                    + 12000.0
-                                )
-                                moved_one = nxt_who
-                                parked = True
-                        if not parked:
-                            drained = _drain_one()
-                            if drained:
-                                serial_retreat_ttl = min(
-                                    serial_retreat_ttl, 2
-                                )
-                            else:
-                                sealed = (
-                                    nxt_who is not None
-                                    and nxt_who != serial_lead
-                                    and not _empty_neigh(nxt_who)
-                                )
-                                if sealed or serial_stuck_ticks >= 6:
-                                    _lead_retreat()
-            elif (
-                serial_lead in carrying
-                and not on_pad
-                and serial_stuck_ticks >= 4
-            ):
-                # No path (boxed): still drain neighbors / retreat legally.
-                desired[serial_lead] = lead_cur
-                if not _drain_one():
-                    _lead_retreat()
-
-            # Enforce single-file, except a 2-agent chain: lead retreats out of
-            # a cell that the pad/tube sitter is entering (dead-end unpack).
-            movers = [
-                n
-                for n in names
-                if desired.get(n, pose[n][:2]) != pose[n][:2]
-            ]
-            if len(movers) > 1:
-                chain_ok = False
-                if (
-                    serial_lead in movers
-                    and moved_one is not None
-                    and moved_one in movers
-                    and moved_one != serial_lead
-                ):
-                    lead_dst = desired.get(serial_lead, lead_cur)
-                    sit_dst = desired.get(moved_one, pose[moved_one][:2])
-                    # Lead leaves cell C; sitter enters C.
-                    if sit_dst == lead_cur and lead_dst != lead_cur:
-                        chain_ok = True
-                        # Lead must apply first (higher wait_pri).
-                        wait_pri[serial_lead] = max(
-                            float(wait_pri.get(serial_lead, 0.0)),
-                            float(wait_pri.get(moved_one, 0.0)) + 100.0,
-                        )
-                if not chain_ok:
-                    keep = moved_one if moved_one in movers else movers[0]
-                    for n in movers:
-                        if n != keep:
-                            desired[n] = pose[n][:2]
-
-            def _serial_shove_blocker(blk: str, *, tag: str) -> bool:
-                """Drive path blocker off keep_path; shared by endgame + mid."""
-                nonlocal moved_one, serial_retreat_ttl
-                if blk is None or blk == serial_lead:
-                    return False
-                bcell = pose[blk][:2]
-                neigh = []
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    cand = (bcell[0] + dx, bcell[1] + dy)
-                    if (
-                        cand in move_blocked
-                        or cand == lead_goal
-                        or (
-                            _lstation is not None and cand == _lstation
-                        )
-                        or not (
-                            1 <= cand[0] <= 20 and 1 <= cand[1] <= 20
-                        )
-                    ):
-                        continue
-                    if cand == lead_cur or occ.get(cand) is None:
-                        neigh.append(cand)
-                off = [c for c in neigh if c not in keep_path]
-                pool = off or neigh
-                pick_step = None
-                if pool:
-                    cand = min(
-                        pool,
-                        key=lambda c: (
-                            0 if c not in keep_path else 1,
-                            -_manh(c, lead_goal),
-                            c,
-                        ),
-                    )
-                    # Long stall: never swap into lead_cur — tube oscillation.
-                    if cand == lead_cur and serial_ticks_since_unload >= 80:
-                        park_c = home.get(blk)
-                        step_home = None
-                        if park_c is not None:
-                            hp = _bfs_path_cells(
-                                bcell, park_c, move_blocked
-                            )
-                            if hp and occ.get(hp[0]) in (None, blk):
-                                step_home = hp[0]
-                        if step_home is not None and step_home != lead_cur:
-                            pick_step = step_home
-                        else:
-                            away = [
-                                c
-                                for c in neigh
-                                if c != lead_cur and c not in keep_path
-                            ] or [c for c in neigh if c != lead_cur]
-                            if away:
-                                pick_step = max(
-                                    away,
-                                    key=lambda c: (_manh(c, lead_goal), c),
-                                )
-                    elif cand == lead_cur:
-                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                            lc = (lead_cur[0] + dx, lead_cur[1] + dy)
-                            if (
-                                lc in move_blocked
-                                or lc == bcell
-                                or lc == lead_goal
-                                or occ.get(lc) is not None
-                                or not (
-                                    1 <= lc[0] <= 20 and 1 <= lc[1] <= 20
-                                )
-                            ):
-                                continue
-                            desired[serial_lead] = lc
-                            wait_pri[serial_lead] = (
-                                float(wait_pri.get(serial_lead, 0.0))
-                                + 9500.0
-                            )
-                            pick_step = lead_cur
-                            serial_retreat_ttl = 2
-                            break
-                    else:
-                        pick_step = cand
-                if pick_step is None:
-                    return False
-                force_stay.discard(blk)
-                face_commit.pop(blk, None)
-                desired[blk] = pick_step
-                wait_pri[blk] = float(wait_pri.get(blk, 0.0)) + 15000.0
-                if pick_step != lead_cur:
-                    desired[serial_lead] = lead_cur
-                moved_one = blk
-                park_c = home.get(blk)
-                if park_c is not None:
-                    escape_goal[blk] = park_c
-                    escape_ttl[blk] = 300
-                for n in names:
-                    if n not in (serial_lead, blk):
-                        desired[n] = pose[n][:2]
-                if now % 100 == 0:
-                    print(
-                        f"[greed_coop] {tag} shove t={now} "
-                        f"who={blk} to={pick_step} done={done}/{total}",
-                        flush=True,
-                    )
-                return True
-
-            # Endgame: never stay in hole-hold forever — clear ttl and push.
-            if _endgame_active() and serial_ticks_since_unload >= 120:
-                serial_retreat_ttl = 0
-            # Endgame: if path[0] free, always advance lead alone.
-            if (
-                _endgame_active()
-                and path
-                and occ.get(path[0]) in (None, serial_lead)
-            ):
-                for n in names:
-                    desired[n] = pose[n][:2]
-                desired[serial_lead] = path[0]
-                wait_pri[serial_lead] = (
-                    float(wait_pri.get(serial_lead, 0.0)) + 8000.0
-                )
-                moved_one = serial_lead
-                serial_retreat_ttl = 0
-            # Endgame unstick: drive occupied path[0] blocker off corridor.
-            elif _endgame_active() and path and (
-                serial_stuck_ticks >= 24
-                or serial_ticks_since_unload >= 200
-            ):
-                blk = occ.get(path[0])
-                if blk is not None and blk != serial_lead:
-                    _serial_shove_blocker(blk, tag="endgame")
-            # Mid throat (Cluster A): same shove for idle on path[0].
-            # Do not require moved_one is None — drain/tube already "moves"
-            # the blocker in place without clearing the throat (11515).
-            elif (
-                _mid_serial_throat_ok()
-                and _env_flag_on("GREED_MID_CORRIDOR_SHOVE", True)
-                and path
-                and (
-                    serial_stuck_ticks >= 24
-                    or serial_ticks_since_unload >= 160
-                )
-            ):
-                blk = occ.get(path[0])
-                if (
-                    blk is not None
-                    and blk != serial_lead
-                    and blk not in carrying
-                ):
-                    _serial_shove_blocker(blk, tag="mid-corridor")
-            # Endgame serial deadlock → release to parallel RRSC.
-            if (
-                serial_mode
-                and _endgame_active()
-                and serial_ticks_since_unload >= 400
-                and int(done) < int(total)
-            ):
-                print(
-                    f"[greed_coop] serial-mode OFF (endgame-unstuck) t={now} "
-                    f"done={done}/{total} since={serial_ticks_since_unload}",
-                    flush=True,
-                )
-                serial_endgame_ban_until = int(now) + 800
-                _exit_serial_fleet(cool=400)
-                serial_skip_apply = True
-            if serial_mode and now % 500 == 0:
-                _occ_pad = occ.get(lead_goal)
-                _occ_nxt = occ.get(path[0]) if path else None
-                _occ_st = occ.get(_lstation) if _lstation else None
-                print(
-                    f"[greed_coop] serial-dbg lead={serial_lead} "
-                    f"pos={lead_cur} goal={lead_goal} path={len(path)} "
-                    f"stuck={serial_stuck_ticks} "
-                    f"since_unload={serial_ticks_since_unload} "
-                    f"ttl={serial_retreat_ttl} moved={moved_one} "
-                    f"on_pad={int(on_pad)} "
-                    f"pad_who={_occ_pad} nxt_who={_occ_nxt} "
-                    f"st={_lstation} st_who={_occ_st} "
-                    f"pads={_lpads} dest={_ltask.get('destination')} "
-                    f"carry={serial_lead in carrying} "
-                    f"n_carry={len(carrying)} done={done}/{total}",
-                    flush=True,
-                )
-            # Tube squat: idle agents on pad/station freeze single-file forever.
-            # Stay in serial and shove (OFF↔ON thrash was killing 10594/11608).
-            # Mid dense: also clear idle on path[:4] (Cluster A path[0] freeze).
-            if (
-                serial_mode
-                and serial_ticks_since_unload >= 100
-                and now % 50 == 0
-            ):
-                squat_cells: List[Cell] = []
-                if lead_goal is not None:
-                    squat_cells.append(lead_goal)
-                if _lstation is not None:
-                    squat_cells.append(_lstation)
-                if (
-                    _mid_serial_throat_ok()
-                    and _env_flag_on("GREED_MID_TUBE_PATH", True)
-                    and path
-                ):
-                    squat_cells.extend(path[:4])
-                squatters = []
-                seen_sq: Set[str] = set()
-                for cell in squat_cells:
-                    who = occ.get(cell)
-                    if (
-                        who is not None
-                        and who != serial_lead
-                        and who not in carrying
-                        and who not in seen_sq
-                    ):
-                        squatters.append(who)
-                        seen_sq.add(who)
-                if squatters:
-                    lead_cur_now = pose[serial_lead][:2]
-                    lead_advancing = (
-                        desired.get(serial_lead, lead_cur_now) != lead_cur_now
-                        and occ.get(lead_goal) in (None, serial_lead)
-                    )
-                    # Don't fight lead's free-pad advance this tick.
-                    if lead_advancing:
-                        squatters = []
-                    for who in squatters:
-                        park_c = home.get(who)
-                        if park_c is not None:
-                            escape_goal[who] = park_c
-                            escape_ttl[who] = 200
-                        force_stay.discard(who)
-                        face_commit.pop(who, None)
-                        cur = pose[who][:2]
-                        nxt = None
-                        if park_c is not None:
-                            step = _bfs_path_cells(
-                                cur, park_c, move_blocked
-                            )
-                            if step and occ.get(step[0]) in (None, who):
-                                nxt = step[0]
-                        if nxt is None:
-                            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                                cand = (cur[0] + dx, cur[1] + dy)
-                                if cand in move_blocked:
-                                    continue
-                                ow = occ.get(cand)
-                                if ow in (None, who):
-                                    nxt = cand
-                                    break
-                                # Lead yields its cell so squatter can step out.
-                                if ow == serial_lead and cand == lead_cur_now:
-                                    for lx, ly in (
-                                        (1, 0),
-                                        (-1, 0),
-                                        (0, 1),
-                                        (0, -1),
-                                    ):
-                                        lc = (
-                                            lead_cur_now[0] + lx,
-                                            lead_cur_now[1] + ly,
-                                        )
-                                        if lc in move_blocked or lc == cur:
-                                            continue
-                                        if occ.get(lc) not in (
-                                            None,
-                                            serial_lead,
-                                        ):
-                                            continue
-                                        desired[serial_lead] = lc
-                                        wait_pri[serial_lead] = max(
-                                            float(
-                                                wait_pri.get(serial_lead, 0.0)
-                                            ),
-                                            float(wait_pri.get(who, 0.0))
-                                            + 100.0,
-                                        )
-                                        nxt = cand
-                                        break
-                                if nxt is not None:
-                                    break
-                        if nxt is not None:
-                            desired[who] = nxt
-                            wait_pri[who] = (
-                                float(wait_pri.get(who, 0.0)) + 8000.0
-                            )
-                    if (
-                        serial_ticks_since_unload >= 400
-                        and not _endgame_active()
-                    ):
-                        # Mid sealed tube: resetting since_unload made 11515
-                        # loop shove→clear forever. Prefer corridor shove and
-                        # keep lead; only soft-reset stuck counters.
-                        if _mid_serial_throat_ok() and path:
-                            blk = occ.get(path[0])
-                            if (
-                                blk is not None
-                                and blk != serial_lead
-                                and blk not in carrying
-                            ):
-                                _serial_shove_blocker(
-                                    blk, tag="mid-corridor"
-                                )
-                            serial_stuck_ticks = 0
-                            serial_retreat_ttl = 0
-                            _evacuate_blockers(ttl=120)
-                            print(
-                                f"[greed_coop] serial tube-squat mid-hold "
-                                f"t={now} who={squatters} "
-                                f"done={done}/{total}",
-                                flush=True,
-                            )
-                        else:
-                            # Still stuck: evacuate + re-elect lead, stay serial.
-                            _evacuate_blockers(ttl=120)
-                            serial_lead = None
-                            serial_ticks_since_unload = 0
-                            serial_stuck_ticks = 0
-                            serial_last_cell = None
-                            serial_retreat_ttl = 0
-                            serial_drain_from.clear()
-                            print(
-                                f"[greed_coop] serial tube-squat clear t={now} "
-                                f"who={squatters} done={done}/{total}",
-                                flush=True,
-                            )
-                    elif not _endgame_active():
-                        print(
-                            f"[greed_coop] serial tube-squat shove t={now} "
-                            f"who={squatters} done={done}/{total}",
-                            flush=True,
-                        )
-            # Mid: peel non-lead carriers off keep_path (Cluster B).
-            if (
-                _mid_serial_throat_ok()
-                and _env_flag_on("GREED_MID_PARK_CARRIERS", True)
-                and len(carrying) >= 2
-                and serial_ticks_since_unload >= 120
-                and now % 30 == 0
-                and path
-            ):
-                for agv in list(carrying.keys()):
-                    if agv == serial_lead:
-                        continue
-                    cell = pose[agv][:2]
-                    if cell not in keep_path and (
-                        not path or _manh(cell, path[0]) > 1
-                    ):
-                        continue
-                    own_pads = set(
-                        unload_pads(
-                            str(
-                                (carrying.get(agv) or {}).get("destination")
-                                or ""
-                            )
-                        )
-                    )
-                    if cell in own_pads:
-                        continue
-                    opts: List[Cell] = []
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        cand = (cell[0] + dx, cell[1] + dy)
-                        if (
-                            cand in move_blocked
-                            or cand in keep_path
-                            or cand == lead_goal
-                            or (
-                                _lstation is not None and cand == _lstation
-                            )
-                            or not (
-                                1 <= cand[0] <= 20 and 1 <= cand[1] <= 20
-                            )
-                        ):
-                            continue
-                        if occ.get(cand) is None:
-                            opts.append(cand)
-                    if opts:
-                        pick = max(
-                            opts, key=lambda c: (_manh(c, lead_goal), c)
-                        )
-                        force_stay.discard(agv)
-                        face_commit.pop(agv, None)
-                        desired[agv] = pick
-                        wait_pri[agv] = (
-                            float(wait_pri.get(agv, 0.0)) + 9000.0
-                        )
-                        # Don't steal lead's free advance this tick.
-                        if path and occ.get(path[0]) in (None, serial_lead):
-                            pass
-                        elif moved_one is None:
-                            moved_one = agv
-                    dest_c = None
-                    if own_pads:
-                        dest_c = min(
-                            own_pads, key=lambda c: (_manh(cell, c), c)
-                        )
-                    if dest_c is None:
-                        dest_c = home.get(agv)
-                    if dest_c is not None:
-                        escape_goal[agv] = dest_c
-                        escape_ttl[agv] = 200
-
-            # Starve rotate with cooldown — avoid thrashing two same-dest carriers.
-            if (
-                serial_mode
-                and serial_ticks_since_unload >= 240
-                and len(carrying) > 1
-                and now % 120 == 0
-                and int(now) >= int(serial_rotate_cool_until)
-            ):
-
-                def _ck(n: str):
-                    cell = pose[n][:2]
-                    pads = unload_pads(
-                        str(
-                            (carrying.get(n) or {}).get("destination") or ""
-                        )
-                    )
-                    if not pads:
-                        return (1, 99, n)
-                    best_reach = 999
-                    best_manh = 99
-                    for p in pads:
-                        best_manh = min(best_manh, _manh(cell, p))
-                        if cell == p:
-                            best_reach = 0
-                            continue
-                        pl = _bfs_path_cells(cell, p, move_blocked)
-                        if pl:
-                            best_reach = min(best_reach, len(pl))
-                    if best_reach < 999:
-                        return (0, best_reach, n)
-                    return (1, best_manh, n)
-
-                alts = [n for n in carrying if n != serial_lead]
-                old_lead = serial_lead
-                new_lead = min(alts, key=_ck) if alts else serial_lead
-                if new_lead != serial_lead:
-                    serial_lead = new_lead
-                    serial_stuck_ticks = 0
-                    serial_last_cell = None
-                    serial_retreat_ttl = 0
-                    serial_drain_from.clear()
-                    serial_rotate_cool_until = int(now) + 400
-                    print(
-                        f"[greed_coop] serial-lead rotate t={now} "
-                        f"lead={serial_lead} since_unload="
-                        f"{serial_ticks_since_unload} done={done}/{total}",
-                        flush=True,
-                    )
-                    # Mid: peel old lead off corridor so rotate is not a no-op.
-                    # Do not reuse _serial_shove_blocker — it would freeze the
-                    # new lead at the pre-rotate lead_cur.
-                    if (
-                        _mid_serial_throat_ok()
-                        and _env_flag_on("GREED_MID_ROTATE_PEEL", True)
-                        and old_lead is not None
-                        and old_lead in carrying
-                        and old_lead != serial_lead
-                    ):
-                        ocell = pose[old_lead][:2]
-                        if ocell in keep_path or (
-                            path and _manh(ocell, path[0]) <= 1
-                        ):
-                            ropts: List[Cell] = []
-                            for dx, dy in (
-                                (1, 0),
-                                (-1, 0),
-                                (0, 1),
-                                (0, -1),
-                            ):
-                                cand = (ocell[0] + dx, ocell[1] + dy)
-                                if (
-                                    cand in move_blocked
-                                    or cand in keep_path
-                                    or cand == lead_goal
-                                    or occ.get(cand) is not None
-                                    or not (
-                                        1 <= cand[0] <= 20
-                                        and 1 <= cand[1] <= 20
-                                    )
-                                ):
-                                    continue
-                                ropts.append(cand)
-                            if ropts:
-                                pick = max(
-                                    ropts,
-                                    key=lambda c: (_manh(c, lead_goal), c),
-                                )
-                                force_stay.discard(old_lead)
-                                face_commit.pop(old_lead, None)
-                                desired[old_lead] = pick
-                                wait_pri[old_lead] = (
-                                    float(wait_pri.get(old_lead, 0.0))
-                                    + 9000.0
-                                )
-                            park_c = home.get(old_lead)
-                            if park_c is not None:
-                                escape_goal[old_lead] = park_c
-                                escape_ttl[old_lead] = 200
-                            if now % 100 == 0:
-                                print(
-                                    f"[greed_coop] mid-rotate peel t={now} "
-                                    f"who={old_lead} done={done}/{total}",
-                                    flush=True,
-                                )
-            last_yielders = set()
-            for n in names:
-                blocked_streak[n] = 0
-            serial_skip_apply = False
+        # Serial: hard-step approacher / single-file sliding (or fall through).
+        _sync_ctx()
+        ctx.goals = goals
+        ctx.meet_pri = meet_pri
+        ctx.true_goals = true_goals
+        ctx.pos_now = pos_now
+        _ser_desired = maybe_serial_desired(ctx) if use_serial else None
+        _load_ctx()
+        if not use_serial:
+            serial_mode = False
+            serial_lead = None
+        goals = getattr(ctx, "goals", goals)
+        meet_pri = getattr(ctx, "meet_pri", meet_pri)
+        if _ser_desired is not None:
+            desired = _ser_desired
         # MRSC: periodic meetings (Pri+StageNet+window PP); between: follow+gap.
         elif use_rrsc and rule_sys is not None and stage_sel is not None:
             n_rrsc_ticks += 1
@@ -3454,69 +1872,61 @@ def solve(
                     if any(_manh(_c, dp) <= 6 for dp in _pads):
                         throat += 1
                 # Rate-limit lives inside FacnController (MIN_GAP / period).
-                # Do NOT gate on bare no_prog here — that caused per-tick thrash.
-                _tot = max(1, int(total))
-                _done_frac = float(done) / float(_tot)
-                _phase_due = bool(
-                    getattr(facn, "phased", False)
-                    and type(facn)._phase_of(_done_frac)
-                    > int(getattr(facn, "phase", 0))
+                # Always tick FACN so claim_hunger / phase edges stay live.
+                dr = float(done - done_at_facn) / float(
+                    max(1, int(now) - int(facn.last_update_t))
                 )
-                due = (
-                    facn.ttl <= 1
-                    or (int(now) - int(facn.last_update_t)) >= int(facn.period)
-                    or _phase_due
-                    or (
-                        bool(no_prog)
-                        and (throat >= 4 or same_cl >= 4)
-                        and (int(now) - int(facn.last_update_t))
-                        >= int(getattr(facn, "min_gap", 12))
-                    )
+                _prev_updates = int(getattr(facn, "n_updates", 0))
+                from greed_coop_mcts.urgent_tasks import is_urgent
+
+                _u_pend = sum(
+                    1
+                    for qq in queues.values()
+                    for t in qq
+                    if is_urgent(t)
                 )
-                if due:
-                    dr = float(done - done_at_facn) / float(
-                        max(1, int(now) - int(facn.last_update_t))
+                _u_fly = sum(
+                    1
+                    for bag in (carrying, assigned)
+                    for t in bag.values()
+                    if is_urgent(t)
+                )
+                base_fleet_busy = facn.maybe_update(
+                    int(now),
+                    busy=len(carrying) + len(assigned),
+                    idle=sum(
+                        1
+                        for n in names
+                        if n not in carrying and n not in assigned
+                    ),
+                    remaining=int(total) - int(done),
+                    done_rate=dr,
+                    stall=int(stall),
+                    avg_h=float(recent_commit_h),
+                    n_repair_win=int(
+                        getattr(meet_stats, "n_window_repairs", 0)
+                    ),
+                    conflict_heat=0.0,
+                    region_occ=float(sum_region_occ)
+                    / float(max(1, n_parallel_samples)),
+                    n_dest_gates=int(progress.n_dest_gates),
+                    same_dest_cluster=same_cl,
+                    throat_occ=throat,
+                    no_prog=bool(no_prog),
+                    total=int(total),
+                    serial_on=bool(serial_mode),
+                    urgent_pending=int(_u_pend),
+                    urgent_inflight=int(_u_fly),
+                    agv_poses={n: pose[n] for n in names if n in pose},
+                )
+                if _pack_k_cap is not None:
+                    base_fleet_busy = min(
+                        int(base_fleet_busy), int(_pack_k_cap)
                     )
-                    base_fleet_busy = facn.maybe_update(
-                        int(now),
-                        busy=len(carrying) + len(assigned),
-                        idle=sum(
-                            1
-                            for n in names
-                            if n not in carrying and n not in assigned
-                        ),
-                        remaining=int(total) - int(done),
-                        done_rate=dr,
-                        stall=int(stall),
-                        avg_h=float(recent_commit_h),
-                        n_repair_win=int(
-                            getattr(meet_stats, "n_window_repairs", 0)
-                        ),
-                        conflict_heat=0.0,
-                        region_occ=float(sum_region_occ)
-                        / float(max(1, n_parallel_samples)),
-                        n_dest_gates=int(progress.n_dest_gates),
-                        same_dest_cluster=same_cl,
-                        throat_occ=throat,
-                        no_prog=bool(no_prog),
-                        total=int(total),
-                        agv_poses={n: pose[n] for n in names if n in pose},
-                    )
-                    if _pack_k_cap is not None:
-                        base_fleet_busy = min(
-                            int(base_fleet_busy), int(_pack_k_cap)
-                        )
+                if int(getattr(facn, "n_updates", 0)) > _prev_updates:
                     done_at_facn = int(done)
-                elif facn.ttl > 0:
-                    facn.ttl -= 1
-                    base_fleet_busy = int(
-                        facn.current_k(remaining=int(total) - int(done))
-                    )
-                    if _pack_k_cap is not None:
-                        base_fleet_busy = min(
-                            int(base_fleet_busy), int(_pack_k_cap)
-                        )
             dense = len(names) >= 12
+            # Busy pulse kept: SH11-class needs emergency K↓; FACN alone insufficient.
             if no_prog:
                 trigger_progress_response(progress, n_agents=len(names))
                 if dense or int(stall) >= 40:
@@ -3537,6 +1947,17 @@ def solve(
             if cur_meet_w > MEET_W:
                 meet_stats.n_adapt_widen += 1
             if do_meet:
+                from greed_coop_mcts.urgent_tasks import is_urgent, parse_remaining_time
+
+                _urg: set = set()
+                _rt: dict = {}
+                for _bag in (carrying, assigned):
+                    for _n, _t in _bag.items():
+                        if is_urgent(_t):
+                            _urg.add(_n)
+                            _r = parse_remaining_time(_t.get("remaining_time"))
+                            if _r is not None:
+                                _rt[_n] = int(_r)
                 meet_contracts, path_commits, meet_pri, desired = run_meeting(
                     t=now,
                     names=names,
@@ -3560,6 +1981,9 @@ def solve(
                     home=home,
                     last_unload_pad=last_unload_pad,
                     near_pad_deg2=near_pad_deg2,
+                    urgent_agents=_urg,
+                    remaining_time=_rt,
+                    assign_policy=runtime_assign_policy,
                 )
                 last_meet_t = int(now)
             else:
@@ -3617,7 +2041,7 @@ def solve(
                 for n in names
             }
             # PGFA: single altruism channel (focal beneficiary + progress gate).
-            if should_pgfa(
+            if use_pgfa and should_pgfa(
                 stall=stall,
                 remaining=remaining,
                 carrying=set(carrying),
@@ -3651,7 +2075,7 @@ def solve(
                 blocked_streak=blocked_streak,
                 remaining=remaining,
             ):
-                # Light mid-run clear only when PGFA not active.
+                # Keep when PGFA inactive: hygiene alone under-clears SH10 throats.
                 desired = apply_idle_corridor_clear(
                     names=names,
                     poses=pose,
@@ -3685,7 +2109,6 @@ def solve(
                 assigned=set(assigned),
                 rule_sys=rule_sys,
             )
-
             region_occ = occupancy_from_goals(
                 {
                     n: goals[n]
@@ -4027,15 +2450,7 @@ def solve(
                     n,
                 ),
             )
-            desired = xfmr_plan(
-                names=order,
-                pose=pose,
-                goals=goals,
-                blocked=blocked,
-                force_stay=force_stay,
-                net=xfmr,
-                device=device,
-            )
+            raise RuntimeError("Transformer policy removed from paper stack")
         else:
             crowded = _need_mcts(pos_now, active)
             stride = 1 if stall < 40 else 3
@@ -4096,6 +2511,13 @@ def solve(
                     if nxt != cur:
                         reserved.add(nxt)
         for n in force_stay:
+            # Serial evacuations assigned a step must not be cancelled by dwell.
+            if (
+                serial_mode
+                and n != serial_lead
+                and desired.get(n, pose[n][:2]) != pose[n][:2]
+            ):
+                continue
             desired[n] = pose[n][:2]
 
         if not serial_skip_apply:
@@ -4113,6 +2535,7 @@ def solve(
         _write_tick(now)
 
         if done != last_done:
+            _delta_done = int(done) - int(last_done)
             last_done = done
             last_progress_wall = time.perf_counter()
             stall = 0
@@ -4121,6 +2544,19 @@ def solve(
             face_commit.clear()
             sticky_winners.clear()
             livelock_det.reset()
+            mid_pack_futile_n = 0
+            # P1: keep fuse hits across micro-progress (19951 Δdone≤3).
+            if _delta_done > 3:
+                mid_pack_done_at_off = -1
+                mid_pack_fuse_hits = 0
+            else:
+                mid_pack_done_at_off = int(done)
+            mid_serial_sticky_done = -1
+            mid_sticky_upgrade_n = 0
+            mid_sticky_force_rot_n = 0
+            if max(0, int(total) - int(done)) > 1:
+                last_task_fallback_n = 0
+                serial_skip_leads.clear()
             # Resume parallel RRSC after a successful unload; hard-hold only
             # for the last tasks (soft endgame still exits on progress).
             if serial_mode:
@@ -4191,8 +2627,10 @@ def solve(
                 unlock_no_prog += 1
                 livelock_det.reset()
                 if (
-                    not serial_mode
+                    use_serial
+                    and not serial_mode
                     and not _serial_reenter_blocked()
+                    and not _mid_serial_enter_blocked()
                     and carrying
                 ):
                     serial_mode = True
@@ -4210,7 +2648,6 @@ def solve(
                         return (d, n)
 
                     serial_lead = min(carrying, key=_sk2)
-                    serial_hold = set()
                     wait_pri[serial_lead] = (
                         float(wait_pri.get(serial_lead, 0.0)) + 2000.0
                     )
@@ -4329,6 +2766,55 @@ def solve(
                 )
             except Exception:  # noqa: BLE001
                 pass
+            # Lightweight live snapshot for dashboard (no trajectory CSV).
+            try:
+                live_path = OUT / f"{sid}_live.json"
+                agv_live = []
+                for n in names:
+                    x, y, p = pose[n]
+                    agv_live.append(
+                        {
+                            "name": n,
+                            "x": int(x),
+                            "y": int(y),
+                            "pitch": int(p) % 360,
+                            "loaded": bool(loaded[n]),
+                            "dest": dest[n] if loaded[n] else "",
+                            "task_id": tid[n] if loaded[n] else "",
+                            "approaching": n in assigned,
+                        }
+                    )
+                live = {
+                    "scenario_id": sid,
+                    "slot": int(slot),
+                    "t": int(now),
+                    "done": int(done),
+                    "total": int(total),
+                    "initial_total": int(initial_total),
+                    "stream_on": bool(stream_on),
+                    "n_streamed": int(n_streamed),
+                    "carry": int(len(carrying)),
+                    "approach": int(len(assigned)),
+                    "pending": int(_queue_pending()),
+                    "k": int(base_fleet_busy),
+                    "facn_delta": int(facn.delta) if facn is not None else None,
+                    "facn_k_tbc": int(facn.k_tbc) if facn is not None else None,
+                    "stall": int(stall),
+                    "wall_s": round(time.perf_counter() - t0, 1),
+                    "lifelong_random": bool(lifelong_random),
+                    "lifelong_max_total": (
+                        None
+                        if lifelong_max_total is None
+                        else int(lifelong_max_total)
+                    ),
+                    "agvs": agv_live,
+                    "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                }
+                live_path.write_text(
+                    json.dumps(live, ensure_ascii=False), encoding="utf-8"
+                )
+            except Exception:  # noqa: BLE001
+                pass
 
     _try_unload()
     _try_pickup_rise()
@@ -4348,6 +2834,22 @@ def solve(
             return 0
 
     rows.sort(key=lambda r: (_ts(r), str(r.get("name") or "")))
+    online_iss = {
+        "n_collisions": int(online_n_collisions),
+        "n_swaps": int(online_n_swaps),
+        "n_illegal_motion": int(online_n_illegal_motion),
+        "n_hard_wall": int(online_n_hard_wall),
+        "n_pickup_unload_dwell": int(online_n_action_dwell),
+        "n_fifo_violations": 0,
+        "n_display_mismatch": 0,
+    }
+    online_ok = (
+        online_iss["n_collisions"] == 0
+        and online_iss["n_swaps"] == 0
+        and online_iss["n_illegal_motion"] == 0
+        and online_iss["n_hard_wall"] == 0
+        and online_iss["n_pickup_unload_dwell"] == 0
+    )
     if not skip_traj:
         with traj.open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=TRAJ_HEADER)
@@ -4355,10 +2857,25 @@ def solve(
             for r in rows:
                 w.writerow({k: r.get(k, "") for k in TRAJ_HEADER})
         val = validate_trajectory(meta, traj)
+        # Never let a broken full-validator import hide online failures.
+        if online_ok is False and bool(val.get("ok")):
+            val = dict(val)
+            val["ok"] = False
+            merged = dict(val.get("issues") or {})
+            for k, v in online_iss.items():
+                merged[k] = max(int(merged.get(k) or 0), int(v))
+            val["issues"] = merged
+            val["online_override"] = True
     else:
-        val = {"ok": True, "issues": {}, "skipped_traj": True}
+        val = {
+            "ok": bool(online_ok),
+            "mode": "online",
+            "issues": dict(online_iss),
+            "skipped_traj": True,
+        }
     iss = val.get("issues") or {}
     wall = round(time.perf_counter() - t0, 2)
+    sla_stats = urgent_sla.finalize(end_t=int(now))
     rep = {
         "scenario_id": sid,
         "method": "greed_coop_mcts_v1",
@@ -4368,14 +2885,27 @@ def solve(
         "completion_ratio": round(done / max(1, total), 4),
         "sim_time": now,
         "wall_seconds": wall,
+        "n_urgent": int(sla_stats.get("n_urgent") or 0),
+        "n_urgent_done": int(sla_stats.get("n_urgent_done") or 0),
+        "n_urgent_timeout": int(sla_stats.get("n_urgent_timeout") or 0),
+        "urgent_timeout_rate": float(sla_stats.get("urgent_timeout_rate") or 0.0),
+        "urgent_avg_overtime": float(sla_stats.get("urgent_avg_overtime") or 0.0),
+        "urgent_sum_overtime": int(sla_stats.get("urgent_sum_overtime") or 0),
+        "urgent_max_overtime": int(sla_stats.get("urgent_max_overtime") or 0),
         "trajectory": str(traj),
         "validate_ok": bool(val.get("ok")),
         "validate_summary": format_validation_summary(val),
+        "validate_mode": str(val.get("mode") or ("full" if not skip_traj else "online")),
         "n_collisions": int(iss.get("n_collisions") or 0),
         "n_swaps": int(iss.get("n_swaps") or 0),
         "n_illegal_motion": int(iss.get("n_illegal_motion") or 0),
+        "n_hard_wall": int(iss.get("n_hard_wall") or 0),
         "n_fifo": int(iss.get("n_fifo_violations") or 0),
         "n_display_mismatch": int(iss.get("n_display_mismatch") or 0),
+        "online_n_collisions": int(online_n_collisions),
+        "online_n_swaps": int(online_n_swaps),
+        "online_n_illegal_motion": int(online_n_illegal_motion),
+        "online_n_hard_wall": int(online_n_hard_wall),
         "n_mcts_calls": int(n_mcts_calls),
         "n_xfmr_calls": int(n_xfmr_calls),
         "n_rule_ticks": int(n_rule_ticks),
@@ -4460,7 +2990,7 @@ def solve(
         ),
         "glocal": bool(use_glocal),
         "rrsc": bool(use_rrsc),
-        "stage_net": bool(stage_sel is not None),
+        "stage_net": bool(asa_stage_net),
         "asa_stage_net": bool(asa_stage_net) if use_rrsc else False,
         "near_pad_deg2": int(near_pad_deg2),
         "n_agents": int(len(names)),
@@ -4489,6 +3019,23 @@ def solve(
         "max_fleet_busy": int(max_fleet_busy),
         "base_fleet_busy": int(base_fleet_busy),
         "use_facn": bool(facn is not None),
+        "use_serial": bool(use_serial),
+        "use_pgcp": bool(use_pgcp),
+        "use_pgfa": bool(use_pgfa),
+        "use_corridor_skill": bool(corridor_ctrl is not None and use_corridor_skill),
+        "n_corridor_apply": int(n_corridor_apply),
+        "n_corridor_fires": int(getattr(corridor_ctrl, "n_fires", 0) or 0),
+        "n_corridor_neural": int(getattr(corridor_ctrl, "n_neural", 0) or 0),
+        "use_ai_assign": bool(use_ai_assign),
+        "n_ai_assign": int(getattr(ctx, "n_ai_assign", 0) or 0),
+        "n_urgent_steal": int(getattr(ctx, "n_urgent_steal", 0) or 0),
+        "assign_rl": bool(runtime_assign_policy is not None),
+        "n_assign_decisions": int(
+            getattr(runtime_assign_policy, "n_decisions", 0) or 0
+        )
+        if runtime_assign_policy is not None
+        else 0,
+        "result_tag": str(result_tag or ""),
         "facn_neural": bool(facn is not None and facn.net is not None),
         "facn_delta": int(getattr(facn, "delta", 0) or 0),
         "n_facn_updates": int(getattr(facn, "n_updates", 0) or 0),
@@ -4496,6 +3043,10 @@ def solve(
         "n_facn_neural": int(getattr(facn, "n_neural", 0) or 0),
         "n_facn_recoveries": int(getattr(facn, "n_recoveries", 0) or 0),
         "facn_phased": bool(getattr(facn, "phased", False)),
+        "lifelong_random": bool(lifelong_random),
+        "initial_tasks": int(initial_total),
+        "n_streamed_tasks": int(n_streamed),
+        "tasks_offered": int(total),
         "lifelong_random": bool(lifelong_random),
         "initial_tasks": int(initial_total),
         "n_streamed_tasks": int(n_streamed),
@@ -4525,7 +3076,7 @@ def main() -> int:
     import argparse
 
     ap = argparse.ArgumentParser(
-        description="Standalone CostTracer + greed–coop neural MCTS MAPD"
+        description="Meeting-RH / RRSC lifelong MAPD (StageNet + FACN-K)"
     )
     ap.add_argument("--slot", type=int, required=True)
     ap.add_argument("--wall-timeout", type=float, default=1800.0)
@@ -4558,19 +3109,20 @@ def main() -> int:
     ap.add_argument(
         "--policy",
         type=str,
-        default="auto",
-        choices=["auto", "rrsc", "glocal", "rules", "xfmr", "mcts"],
-        help="auto/rrsc: road-rights→StageNet→admit→greedy; glocal/rules/xfmr/mcts",
+        default="rrsc",
+        choices=["rrsc", "auto", "glocal", "rules", "xfmr", "mcts"],
+        help="default rrsc: road-rights→StageNet→admit→greedy; glocal/rules/xfmr/mcts",
     )
     ap.add_argument(
-        "--no-stage-net",
-        action="store_true",
-        help="disable StageNet (heuristic teacher only still via StageSelector)",
+        "--stage-net",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="StageNet neural staging (default OFF; teacher staging still on in RRSC)",
     )
     ap.add_argument(
         "--force-stage-net",
         action="store_true",
-        help="always use StageNet (bypass Adaptive Stage Authority)",
+        help="force StageNet on and bypass Adaptive Stage Authority",
     )
     ap.add_argument(
         "--rule-net",
@@ -4589,6 +3141,22 @@ def main() -> int:
         action=argparse.BooleanOptionalAction,
         default=True,
         help="FACN fleet concurrency net (default on; teacher if no ckpt)",
+    )
+    ap.add_argument(
+        "--serial",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="legal serial recovery (default on; --no-serial to disable)",
+    )
+    ap.add_argument(
+        "--downgrade",
+        type=str,
+        default="",
+        help=(
+            "comma list of modules to turn OFF for ablation: "
+            "facn,serial,stagenet,pgcp,pgfa "
+            "(same as GREED_DOWNGRADE=…; e.g. --downgrade facn)"
+        ),
     )
     ap.add_argument(
         "--force-fleet-cap",
@@ -4639,11 +3207,14 @@ def main() -> int:
         yield_w=float(args.yield_w),
         use_traffic_rules=not bool(args.no_traffic_rules),
         policy=str(args.policy),
-        use_stage_net=not bool(args.no_stage_net),
+        use_stage_net=bool(args.stage_net) or bool(args.force_stage_net),
         force_stage_net=bool(args.force_stage_net),
         use_rule_net=bool(args.rule_net),
         use_cgpn=use_cgpn,
         use_facn=bool(args.facn),
+        use_serial=bool(args.serial),
+        use_corridor_skill=False,
+        downgrade=str(args.downgrade or ""),
         force_fleet_cap=(
             None
             if args.force_fleet_cap is None

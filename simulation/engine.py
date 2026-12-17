@@ -369,23 +369,9 @@ def guidance_move_inflate(pos) -> float:
 
 
 def ggo_step_inflate(cur, nxt, moving_obstacles=None, self_name=None, timestamp=None) -> float:
-    """Zhang-Li GGO: directed edge / wait cost inside A* (not a 3rd planner)."""
-    try:
-        from ml_research.benchmarks.hier_coord.ggo_guidance import (
-            ggo_step_inflate as _g,
-        )
-
-        return float(
-            _g(
-                tuple(cur[:2]),
-                tuple(nxt[:2]),
-                moving_obstacles,
-                None if self_name is None else str(self_name),
-                timestamp,
-            )
-        )
-    except Exception:
-        return 1.0
+    """GGO removed from stack; keep stub so A* call sites stay no-ops."""
+    del cur, nxt, moving_obstacles, self_name, timestamp
+    return 1.0
 
 
 def magat_step_inflate(

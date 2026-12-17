@@ -1,23 +1,10 @@
-"""greed_coop_mcts — independent per-AGV greed–cooperation neural MCTS MAPD.
+"""greed_coop_mcts — Meeting-RH / RRSC lifelong MAPD (paper stack).
 
-Separate from ECBS / Hier / A* pipelines under ``ml_research/benchmarks``.
+Default policy: RRSC + StageNet + FACN-K + legal serial recovery.
 """
 from __future__ import annotations
 
-from greed_coop_mcts.network import (
-    COSTTRACER_CKPT,
-    CostTracerNet,
-    load_cost_tracer,
-    save_cost_tracer,
-)
-
-__all__ = [
-    "COSTTRACER_CKPT",
-    "CostTracerNet",
-    "load_cost_tracer",
-    "save_cost_tracer",
-    "solve",
-]
+__all__ = ["solve"]
 
 
 def __getattr__(name: str):

@@ -1,0 +1,549 @@
+[
+  {
+    "id": "SYN_16491",
+    "done": 21,
+    "rem": 79,
+    "sim": 80000,
+    "wall": 497.84,
+    "ok": false,
+    "on_tags": {
+      "stall": 18,
+      "watchdog": 9
+    },
+    "off_tags": {
+      "mid-pack-escalate": 34,
+      "progress": 2
+    },
+    "done_hist": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      19,
+      20,
+      21
+    ],
+    "plateau_tail": [
+      {
+        "t": 18300,
+        "pack": 154,
+        "hits": 2,
+        "sticky": 1,
+        "up": 0,
+        "done": 21
+      },
+      {
+        "t": 24000,
+        "pack": 154,
+        "hits": 3,
+        "sticky": 1,
+        "up": 2,
+        "done": 21
+      },
+      {
+        "t": 32300,
+        "pack": 154,
+        "hits": 4,
+        "sticky": 1,
+        "up": 3,
+        "done": 21
+      },
+      {
+        "t": 40550,
+        "pack": 154,
+        "hits": 5,
+        "sticky": 1,
+        "up": 4,
+        "done": 21
+      },
+      {
+        "t": 48750,
+        "pack": 154,
+        "hits": 6,
+        "sticky": 1,
+        "up": 5,
+        "done": 21
+      },
+      {
+        "t": 56950,
+        "pack": 154,
+        "hits": 7,
+        "sticky": 1,
+        "up": 6,
+        "done": 21
+      },
+      {
+        "t": 65150,
+        "pack": 154,
+        "hits": 8,
+        "sticky": 1,
+        "up": 7,
+        "done": 21
+      },
+      {
+        "t": 73400,
+        "pack": 154,
+        "hits": 9,
+        "sticky": 1,
+        "up": 8,
+        "done": 21
+      }
+    ],
+    "longest_plateau": [
+      {
+        "done": 21,
+        "n_fuse": 9,
+        "t0": 13450,
+        "t1": 73400,
+        "dt": 59950,
+        "sticky_sum": 8,
+        "up_max": 8
+      }
+    ],
+    "lead_geom": [
+      {
+        "lead": "Optimus",
+        "pos": "13, 1",
+        "goal": "13, 4",
+        "path": 3,
+        "stuck": 95,
+        "since": 350,
+        "nxt": "Sunstreaker",
+        "done": 21
+      },
+      {
+        "lead": "Optimus",
+        "pos": "13, 1",
+        "goal": "13, 4",
+        "path": 3,
+        "stuck": 76,
+        "since": 150,
+        "nxt": "Sunstreaker",
+        "done": 21
+      },
+      {
+        "lead": "Optimus",
+        "pos": "13, 1",
+        "goal": "13, 4",
+        "path": 3,
+        "stuck": 50,
+        "since": 650,
+        "nxt": "Sunstreaker",
+        "done": 21
+      },
+      {
+        "lead": "Optimus",
+        "pos": "13, 3",
+        "goal": "13, 4",
+        "path": 1,
+        "stuck": 98,
+        "since": 409,
+        "nxt": "Sunstreaker",
+        "done": 21
+      },
+      {
+        "lead": "Ratchet",
+        "pos": "6, 1",
+        "goal": "13, 4",
+        "path": 10,
+        "stuck": 98,
+        "since": 100,
+        "nxt": "Sunstreaker",
+        "done": 21
+      },
+      {
+        "lead": "Ratchet",
+        "pos": "13, 3",
+        "goal": "13, 4",
+        "path": 1,
+        "stuck": 50,
+        "since": 600,
+        "nxt": "Sunstreaker",
+        "done": 21
+      }
+    ],
+    "lead_y_hist": {
+      "2": 1,
+      "3": 6,
+      "1": 13
+    },
+    "goal_hist": {
+      "13, 4": 20
+    },
+    "sticky1": 8,
+    "force_rot": 3,
+    "exhaust": 1,
+    "swap": 8,
+    "mono_evac": 83,
+    "mono_lines": [
+      "[greed_coop] mono-lane-evac t=930 who=['Bluestreak', 'Ratchet'] run=8 done=10/100",
+      "[greed_coop] mono-lane-evac t=931 who=['Bluestreak', 'Ratchet'] run=8 done=10/100",
+      "[greed_coop] mono-lane-evac t=932 who=['Ratchet'] run=8 done=10/100",
+      "[greed_coop] mono-lane-evac t=950 who=['Ratchet'] run=8 done=10/100",
+      "[greed_coop] mono-lane-evac t=7100 who=['Ironhide'] run=5 done=20/100",
+      "[greed_coop] mono-lane-evac t=11300 who=['Ironhide', 'Sunstreaker'] run=8 done=21/100",
+      "[greed_coop] mono-lane-evac t=39350 who=['Prowl'] run=8 done=21/100",
+      "[greed_coop] mono-lane-evac t=71400 who=['Prowl'] run=8 done=21/100",
+      "[greed_coop] mono-lane-evac t=79750 who=['Prowl'] run=6 done=21/100"
+    ],
+    "corridor_n": 15,
+    "corridor_tail": [
+      "[greed_coop] corridor-unlock soft t=76679 stall=2223 score=0.61 freeze=0.75 cblock=0.00 done=21/100 released=0 escape=5 crit=0 noprog=627 freeze->76759",
+      "[greed_coop] corridor-unlock soft t=77662 stall=806 score=0.63 freeze=0.75 cblock=0.00 done=21/100 released=0 escape=5 crit=0 noprog=635 freeze->77742",
+      "[greed_coop] corridor-unlock soft t=78007 stall=1151 score=0.61 freeze=0.75 cblock=0.00 done=21/100 released=0 escape=5 crit=0 noprog=637 freeze->78087",
+      "[greed_coop] corridor-unlock soft t=78376 stall=1520 score=0.61 freeze=0.75 cblock=0.00 done=21/100 released=0 escape=5 crit=0 noprog=639 freeze->78456"
+    ],
+    "shove_n": 211,
+    "sticky_epochs": [
+      {
+        "t": 18300,
+        "done": 21,
+        "up": 0,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      },
+      {
+        "t": 24000,
+        "done": 21,
+        "up": 2,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      },
+      {
+        "t": 32300,
+        "done": 21,
+        "up": 3,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      },
+      {
+        "t": 40550,
+        "done": 21,
+        "up": 4,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      },
+      {
+        "t": 48750,
+        "done": 21,
+        "up": 5,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      },
+      {
+        "t": 56950,
+        "done": 21,
+        "up": 6,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      },
+      {
+        "t": 65150,
+        "done": 21,
+        "up": 7,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      },
+      {
+        "t": 73400,
+        "done": 21,
+        "up": 8,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      }
+    ],
+    "livelock_ai": 701,
+    "dense": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=154 near_pad_deg2=74 n=12",
+    "stop_reason": "sim"
+  },
+  {
+    "id": "SYN_18812",
+    "done": 72,
+    "rem": 28,
+    "sim": 80000,
+    "wall": 580.23,
+    "ok": false,
+    "on_tags": {
+      "stall": 33,
+      "watchdog": 9
+    },
+    "off_tags": {
+      "mid-pack-escalate": 45
+    },
+    "done_hist": [
+      5,
+      8,
+      11,
+      14,
+      15,
+      23,
+      27,
+      40,
+      42,
+      43,
+      48,
+      49,
+      51,
+      53,
+      64,
+      67,
+      72
+    ],
+    "plateau_tail": [
+      {
+        "t": 9900,
+        "pack": 131,
+        "hits": 1,
+        "sticky": 0,
+        "up": 0,
+        "done": 42
+      },
+      {
+        "t": 14700,
+        "pack": 131,
+        "hits": 2,
+        "sticky": 1,
+        "up": 0,
+        "done": 42
+      },
+      {
+        "t": 21850,
+        "pack": 131,
+        "hits": 3,
+        "sticky": 1,
+        "up": 0,
+        "done": 43
+      },
+      {
+        "t": 27700,
+        "pack": 131,
+        "hits": 4,
+        "sticky": 1,
+        "up": 2,
+        "done": 43
+      },
+      {
+        "t": 35900,
+        "pack": 131,
+        "hits": 5,
+        "sticky": 1,
+        "up": 0,
+        "done": 51
+      },
+      {
+        "t": 41650,
+        "pack": 131,
+        "hits": 6,
+        "sticky": 1,
+        "up": 2,
+        "done": 51
+      },
+      {
+        "t": 50200,
+        "pack": 131,
+        "hits": 7,
+        "sticky": 1,
+        "up": 0,
+        "done": 53
+      },
+      {
+        "t": 56300,
+        "pack": 131,
+        "hits": 8,
+        "sticky": 1,
+        "up": 0,
+        "done": 64
+      }
+    ],
+    "longest_plateau": [
+      {
+        "done": 43,
+        "n_fuse": 2,
+        "t0": 21850,
+        "t1": 27700,
+        "dt": 5850,
+        "sticky_sum": 2,
+        "up_max": 2
+      },
+      {
+        "done": 51,
+        "n_fuse": 2,
+        "t0": 35900,
+        "t1": 41650,
+        "dt": 5750,
+        "sticky_sum": 2,
+        "up_max": 2
+      },
+      {
+        "done": 42,
+        "n_fuse": 2,
+        "t0": 9900,
+        "t1": 14700,
+        "dt": 4800,
+        "sticky_sum": 1,
+        "up_max": 0
+      }
+    ],
+    "lead_geom": [
+      {
+        "lead": "Smokescreen",
+        "pos": "12, 1",
+        "goal": "12, 3",
+        "path": 2,
+        "stuck": 50,
+        "since": 700,
+        "nxt": "Megatron",
+        "done": 72
+      },
+      {
+        "lead": "Hound",
+        "pos": "12, 1",
+        "goal": "12, 3",
+        "path": 2,
+        "stuck": 50,
+        "since": 500,
+        "nxt": "Megatron",
+        "done": 72
+      },
+      {
+        "lead": "Megatron",
+        "pos": "12, 1",
+        "goal": "12, 3",
+        "path": 2,
+        "stuck": 99,
+        "since": 300,
+        "nxt": "Ironhide",
+        "done": 72
+      },
+      {
+        "lead": "Megatron",
+        "pos": "12, 2",
+        "goal": "12, 3",
+        "path": 1,
+        "stuck": 19,
+        "since": 800,
+        "nxt": "Ironhide",
+        "done": 72
+      },
+      {
+        "lead": "Megatron",
+        "pos": "12, 1",
+        "goal": "12, 3",
+        "path": 2,
+        "stuck": 71,
+        "since": 100,
+        "nxt": "Ratchet",
+        "done": 72
+      },
+      {
+        "lead": "Smokescreen",
+        "pos": "12, 1",
+        "goal": "12, 3",
+        "path": 2,
+        "stuck": 50,
+        "since": 600,
+        "nxt": "Megatron",
+        "done": 72
+      }
+    ],
+    "lead_y_hist": {
+      "1": 15,
+      "2": 5
+    },
+    "goal_hist": {
+      "12, 3": 20
+    },
+    "sticky1": 7,
+    "force_rot": 15,
+    "exhaust": 5,
+    "swap": 10,
+    "mono_evac": 4,
+    "mono_lines": [
+      "[greed_coop] mono-lane-evac t=577 who=['Trailbreaker'] run=2 done=5/100",
+      "[greed_coop] mono-lane-evac t=701 who=['Trailbreaker'] run=2 done=5/100",
+      "[greed_coop] mono-lane-evac t=702 who=['Trailbreaker'] run=2 done=5/100",
+      "[greed_coop] mono-lane-evac t=49400 who=['Hound'] run=2 done=53/100",
+      "[greed_coop] mono-lane-evac t=701 who=['Trailbreaker'] run=2 done=5/100",
+      "[greed_coop] mono-lane-evac t=702 who=['Trailbreaker'] run=2 done=5/100",
+      "[greed_coop] mono-lane-evac t=49400 who=['Hound'] run=2 done=53/100"
+    ],
+    "corridor_n": 66,
+    "corridor_tail": [
+      "[greed_coop] corridor-unlock soft t=76295 stall=1616 score=0.52 freeze=0.64 cblock=0.00 done=72/100 released=0 escape=4 crit=0 noprog=141 freeze->76375",
+      "[greed_coop] corridor-unlock soft t=77529 stall=450 score=0.64 freeze=0.71 cblock=0.00 done=72/100 released=0 escape=5 crit=0 noprog=152 freeze->77609",
+      "[greed_coop] corridor-unlock soft t=78739 stall=1660 score=0.60 freeze=0.71 cblock=0.00 done=72/100 released=0 escape=4 crit=0 noprog=164 freeze->78819",
+      "[greed_coop] corridor-unlock soft t=79929 stall=450 score=0.59 freeze=0.71 cblock=0.00 done=72/100 released=0 escape=4 crit=0 noprog=174 freeze->80009"
+    ],
+    "shove_n": 270,
+    "sticky_epochs": [
+      {
+        "t": 14700,
+        "done": 42,
+        "up": 0,
+        "advanced": true,
+        "next_done": 43,
+        "delay": 7150
+      },
+      {
+        "t": 21850,
+        "done": 43,
+        "up": 0,
+        "advanced": true,
+        "next_done": 51,
+        "delay": 14050
+      },
+      {
+        "t": 27700,
+        "done": 43,
+        "up": 2,
+        "advanced": true,
+        "next_done": 51,
+        "delay": 8200
+      },
+      {
+        "t": 35900,
+        "done": 51,
+        "up": 0,
+        "advanced": true,
+        "next_done": 53,
+        "delay": 14300
+      },
+      {
+        "t": 41650,
+        "done": 51,
+        "up": 2,
+        "advanced": true,
+        "next_done": 53,
+        "delay": 8550
+      },
+      {
+        "t": 50200,
+        "done": 53,
+        "up": 0,
+        "advanced": true,
+        "next_done": 64,
+        "delay": 6100
+      },
+      {
+        "t": 56300,
+        "done": 64,
+        "up": 0,
+        "advanced": false,
+        "next_done": null,
+        "delay": null
+      }
+    ],
+    "livelock_ai": 568,
+    "dense": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=131 near_pad_deg2=74 n=14",
+    "stop_reason": "sim"
+  }
+]

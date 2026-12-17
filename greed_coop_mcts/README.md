@@ -26,7 +26,7 @@ python -m greed_coop_mcts --slot 3 --policy rrsc --device cpu
 ```
 
 - `--policy auto` / `rrsc`：RRSC-v2（路权→**ASA** 自适应 StageNet/teacher→区域软准入→优先级贪婪）
-- `--no-stage-net`：强制 teacher；`--force-stage-net`：强制 StageNet（绕过 ASA）
+- `--stage-net`：可选打开 StageNet（默认关，用 teacher 阶段）；`--force-stage-net`：强制 StageNet（绕过 ASA）
 - 默认栈还含 **TBC**（喉道带容量）与 **DLO**（双字典序 legalize）；无 map-id
 - SH01–20（`PYTHONHASHSEED=0`）：avg **1712** vs FULL 1877（**−8.8%**），劣图 0，13/20 严格优于；详见 `results/CGPN_TERN_STATUS.md`
 - `--policy glocal`：旧 GLocal-RH；`rules` / `xfmr` / `mcts` 备选

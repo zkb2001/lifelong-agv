@@ -1,0 +1,49 @@
+{
+  "regimes": {
+    "mid": 3334,
+    "hard": 3333,
+    "easy": 3333
+  },
+  "by_tier": {
+    "easy": {
+      "maps": 3333,
+      "full100": "3333/3333",
+      "VALID": "3333/3333",
+      "avg_done": 100.0,
+      "avg_sim": 847.5,
+      "avg_wall": 12.2,
+      "n_full": 3333,
+      "n_valid": 3333
+    },
+    "mid": {
+      "maps": 3334,
+      "full100": "3334/3334",
+      "VALID": "3334/3334",
+      "avg_done": 100.0,
+      "avg_sim": 1701.0,
+      "avg_wall": 11.7,
+      "n_full": 3334,
+      "n_valid": 3334
+    },
+    "hard": {
+      "maps": 3333,
+      "full100": "3317/3333",
+      "VALID": "3331/3333",
+      "avg_done": 99.8,
+      "avg_sim": 2991.1,
+      "avg_wall": 19.2,
+      "n_full": 3317,
+      "n_valid": 3331
+    },
+    "ALL": {
+      "maps": 10000,
+      "full100": "9984/10000",
+      "VALID": "9998/10000",
+      "avg_done": 99.9,
+      "avg_sim": 1844.7,
+      "avg_wall": 14.4,
+      "n_full": 9984,
+      "n_valid": 9998
+    }
+  }
+}

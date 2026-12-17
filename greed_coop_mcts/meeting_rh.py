@@ -203,6 +203,9 @@ def run_meeting(
     home: Optional[Dict[str, Cell]] = None,
     last_unload_pad: Optional[Dict[str, Cell]] = None,
     near_pad_deg2: int = 0,
+    urgent_agents: Optional[Set[str]] = None,
+    remaining_time: Optional[Dict[str, int]] = None,
+    assign_policy=None,
 ) -> Tuple[
     Dict[str, StageContract],
     Dict[str, PathCommit],
@@ -244,6 +247,10 @@ def run_meeting(
         conflict_heat=rule_sys.last_conflict_heat,
         region_occ=region_occ,
         edge_cost_fn=rule_sys.edge_step_cost,
+        urgent=urgent_agents,
+        remaining_time=remaining_time,
+        now=int(t),
+        assign_policy=assign_policy,
     )
     # Soft admit: only carriers (TO_DROP) are hard-protected; approachers may CLEAR.
     stage_choices = apply_region_admit(

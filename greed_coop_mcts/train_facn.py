@@ -16,8 +16,12 @@ from torch.optim import AdamW
 os.environ.setdefault("PYTHONHASHSEED", "0")
 
 from greed_coop_mcts.facn_net import (
+    ARCH_V1_1,
     FEAT_DIM,
+    FEAT_DIM_V1,
     FACN_CKPT,
+    FACN_CKPT_K_V1,
+    HIDDEN_V1_1,
     N_DELTA,
     N_K,
     FacnNet,
@@ -27,6 +31,7 @@ from greed_coop_mcts.facn_net import (
     class_to_k,
     delta_to_class,
     k_to_class,
+    load_facn,
     save_facn,
     teacher_delta,
 )
@@ -38,6 +43,7 @@ from greed_coop_mcts.scenario import load_slot_meta
 Cell = Tuple[int, int]
 _MAP: Dict[int, dict] = {}
 _SYNTH_ROOT = MAP_EXPORTS_SYNTH
+_URGENT_FT_BIAS = False
 
 
 def _load_geom(slot: int) -> Optional[dict]:
@@ -120,10 +126,15 @@ def _sample(
     oracle_frac: float,
     allow_real_sh: bool,
     target_mode: str = "k",
+    raise_ids: Optional[List[int]] = None,
+    raise_frac: float = 0.35,
 ):
     use_oracle = bool(train_ids) and rng.random() < float(oracle_frac)
     if use_oracle:
-        slot = int(rng.choice(train_ids))
+        pool = train_ids
+        if raise_ids and rng.random() < float(raise_frac):
+            pool = raise_ids
+        slot = int(rng.choice(pool))
         geom = _load_geom(slot)
         if geom is None:
             use_oracle = False
@@ -170,6 +181,11 @@ def _sample(
     no_prog = rng.random() < 0.15
     busy = rng.randint(0, min(geom["n"], geom["k_tbc"] + 4))
     done_rate = rng.uniform(0.0, 0.2)
+    remaining = rng.randint(10, 100)
+    done_frac = rng.uniform(0.0, 0.95)
+    phase = 0 if done_frac < 0.33 else (1 if done_frac < 0.66 else 2)
+    claim_hunger = rng.randint(0, 40) if busy < geom["k_tbc"] else rng.randint(0, 8)
+    serial_on = rng.random() < 0.12
 
     if slot in oracle:
         target_k = int(oracle[slot])
@@ -189,8 +205,33 @@ def _sample(
         )
         target_k = int(geom["k_tbc"]) + int(delta)
 
+    # Urgent SLA fine-tune bias (plan phase2): mild K↑ when tight Urgent and
+    # throat not congested; never raise under heavy throat occupancy.
+    urgent_bias = bool(globals().get("_URGENT_FT_BIAS", False))
+    urg_pend = 0
+    urg_fly = 0
+    if urgent_bias or rng.random() < 0.4:
+        urg_pend = rng.randint(1, 8) if rng.random() < 0.7 else 0
+        urg_fly = rng.randint(0, 4) if urg_pend else 0
+        if urg_pend > 0 and int(throat) <= 3 and int(geom["near"]) < 90:
+            # Mild concurrency bump for SLA throughput.
+            target_k = int(target_k) + (1 if urg_pend >= 2 else 0)
+            if urg_pend >= 5 and int(throat) <= 1:
+                target_k = int(target_k) + 1
+        elif urg_pend > 0 and int(throat) >= 5:
+            # Congested throat — do not raise (may even hold).
+            target_k = min(int(target_k), int(geom["k_tbc"]) + max(0, int(delta)))
+
     target_k = int(np.clip(target_k, 2, min(16, int(geom["n"]))))
-    k_cur = target_k if str(target_mode) == "k" else int(geom["k_tbc"]) + int(delta)
+    # Runtime sticky K — must NOT equal the label (would leak absolute-K).
+    sticky_delta = int(np.clip(rng.randint(-2, 3), -2, 4))
+    k_cur = int(
+        np.clip(
+            int(geom["k_tbc"]) + sticky_delta,
+            2,
+            min(16, int(geom["n"])),
+        )
+    )
 
     static = build_static_feat(
         n_agents=geom["n"],
@@ -204,7 +245,7 @@ def _sample(
     dyn = build_dyn_feat(
         busy=busy,
         idle=max(0, geom["n"] - busy),
-        remaining=rng.randint(10, 100),
+        remaining=remaining,
         done_rate=done_rate,
         stall=stall,
         avg_h=rng.uniform(2, 20),
@@ -216,11 +257,76 @@ def _sample(
         throat_occ=throat,
         n_agents=geom["n"],
         k_cur=k_cur,
+        k_tbc=geom["k_tbc"],
+        done_frac=done_frac,
+        phase=phase,
+        claim_hunger=claim_hunger,
+        serial_on=serial_on,
+        sticky_delta=sticky_delta,
+        urgent_pending=int(urg_pend),
+        urgent_inflight=int(urg_fly),
     )
     feat = np.concatenate([static, dyn]).astype(np.float32)
     if str(target_mode) == "k":
         return feat, k_to_class(target_k), slot
     return feat, delta_to_class(delta), slot
+
+
+def _teacher_agree(
+    student: FacnNet,
+    teacher: FacnNet,
+    device: str,
+    ids: List[int],
+) -> float:
+    """Cold-start K agreement vs teacher on oracle map geometries."""
+    if not ids:
+        return float("nan")
+    ok = 0
+    n = 0
+    t_dim = int(getattr(teacher, "feat_dim", FEAT_DIM_V1))
+    for s in ids:
+        g = _load_geom(int(s))
+        if not g:
+            continue
+        static = build_static_feat(
+            n_agents=g["n"],
+            free=g["free"],
+            near_pad_deg2=g["near"],
+            n_pickups=g["n_pick"],
+            n_dropoffs=g["n_drop"],
+            k_tbc=g["k_tbc"],
+        )
+        dyn = build_dyn_feat(
+            busy=0,
+            idle=g["n"],
+            remaining=100,
+            done_rate=0.0,
+            stall=0,
+            avg_h=24.0,
+            n_repair_win=0,
+            conflict_heat=0.0,
+            region_occ=0.5,
+            n_dest_gates=0,
+            same_dest_cluster=0,
+            throat_occ=0,
+            n_agents=g["n"],
+            k_cur=int(g["k_tbc"]),
+            k_tbc=g["k_tbc"],
+            done_frac=0.0,
+            phase=0,
+            claim_hunger=0,
+            serial_on=False,
+            sticky_delta=0,
+        )
+        feat = np.concatenate([static, dyn]).astype(np.float32)
+        with torch.no_grad():
+            xs = torch.from_numpy(feat[None, : int(student.feat_dim)]).to(device)
+            xt = torch.from_numpy(feat[None, :t_dim]).to(device)
+            ps = int(student(xs).argmax(-1).item())
+            pt = int(teacher(xt).argmax(-1).item())
+        ok += int(ps == pt)
+        n += 1
+    return ok / max(1, n)
 
 
 def _map_hit_rate(
@@ -262,7 +368,13 @@ def _map_hit_rate(
             same_dest_cluster=2,
             throat_occ=1,
             n_agents=g["n"],
-            k_cur=target_k if str(target_mode) == "k" else g["k_tbc"] + target_d,
+            k_cur=int(g["k_tbc"]),  # cold-start sticky; do not leak label
+            k_tbc=g["k_tbc"],
+            done_frac=0.2,
+            phase=0,
+            claim_hunger=0,
+            serial_on=False,
+            sticky_delta=0,
         )
         feat = np.concatenate([static, dyn]).astype(np.float32)
         with torch.no_grad():
@@ -287,7 +399,11 @@ def main() -> int:
     ap.add_argument(
         "--oracle",
         type=str,
-        default=str(RESULTS / "facn_oracle_sweep_v2.json"),
+        default=str(
+            RESULTS / "facn_oracle_from_v1ckpt.json"
+            if (RESULTS / "facn_oracle_from_v1ckpt.json").is_file()
+            else RESULTS / "facn_oracle_sweep_v2.json"
+        ),
     )
     ap.add_argument("--synth-root", type=str, default=str(MAP_EXPORTS_SYNTH))
     ap.add_argument(
@@ -302,7 +418,9 @@ def main() -> int:
         help="do not mix real SH01-40 geometries (synth-only training)",
     )
     ap.add_argument("--split-seed", type=int, default=0)
-    ap.add_argument("--arch", type=str, default="facn_v2")
+    ap.add_argument("--arch", type=str, default="facn_k_v1_2")
+    ap.add_argument("--hidden", type=int, default=HIDDEN_V1_1)
+    ap.add_argument("--feat-dim", type=int, default=FEAT_DIM)
     ap.add_argument(
         "--target",
         type=str,
@@ -310,7 +428,32 @@ def main() -> int:
         choices=["k", "delta"],
         help="predict absolute K (default) or legacy Δ",
     )
+    ap.add_argument(
+        "--distill-from",
+        type=str,
+        default="",
+        help="path to teacher ckpt (e.g. facn_k_v1.pt); empty disables distill",
+    )
+    ap.add_argument("--distill-temp", type=float, default=2.0)
+    ap.add_argument(
+        "--distill-kl",
+        type=float,
+        default=0.7,
+        help="weight on KL(student||teacher); rest is hard CE on teacher argmax",
+    )
+    ap.add_argument(
+        "--label-max-oracle",
+        action="store_true",
+        help="hard label = max(oracle_k, teacher_k) when both available",
+    )
+    ap.add_argument(
+        "--urgent-ft",
+        action="store_true",
+        help="bias labels for Urgent SLA: mild K↑ when slack-tight & throat clear",
+    )
     args = ap.parse_args()
+    global _URGENT_FT_BIAS
+    _URGENT_FT_BIAS = bool(args.urgent_ft)
     _SYNTH_ROOT = Path(args.synth_root)
     target_mode = str(args.target)
 
@@ -325,10 +468,22 @@ def main() -> int:
     train_ids = splits["train"]
     val_ids = splits["val"]
     test_ids = splits["test"]
+    # Oversample open/raise oracle maps (Δ*>=3) — v1.1 otherwise under-raises.
+    raise_ids: List[int] = []
+    for s in train_ids:
+        g = _load_geom(int(s))
+        if not g:
+            continue
+        if int(oracle[int(s)]) - int(g["k_tbc"]) >= 3:
+            raise_ids.append(int(s))
     n_out = N_K if target_mode == "k" else N_DELTA
+    feat_dim = int(args.feat_dim)
+    hidden = int(args.hidden)
     print(
-        f"[facn] target={target_mode} n_out={n_out} oracle={len(oracle)} "
-        f"train={len(train_ids)} val={len(val_ids)} test={len(test_ids)}",
+        f"[facn] target={target_mode} arch={args.arch} "
+        f"feat={feat_dim} hidden={hidden} n_out={n_out} "
+        f"oracle={len(oracle)} train={len(train_ids)} "
+        f"raise_ids={len(raise_ids)} val={len(val_ids)} test={len(test_ids)}",
         flush=True,
     )
 
@@ -337,21 +492,71 @@ def main() -> int:
     torch.manual_seed(int(args.seed))
 
     device = str(args.device)
-    net = FacnNet(n_out=n_out).to(device)
+
+    distill_path = str(args.distill_from).strip()
+    if not distill_path and Path(FACN_CKPT_K_V1).is_file() and feat_dim >= FEAT_DIM:
+        # Default: distill v1 → v1.1 when training enriched net.
+        distill_path = str(FACN_CKPT_K_V1)
+    teacher = None
+    if distill_path:
+        teacher = load_facn(Path(distill_path), device=device)
+        if teacher is None:
+            print(f"[facn] distill load failed: {distill_path}", flush=True)
+        else:
+            teacher.eval()
+            for p in teacher.parameters():
+                p.requires_grad_(False)
+            # Match teacher width when warm-starting from v1 weights.
+            if int(hidden) != int(getattr(teacher, "hidden", hidden)):
+                if str(args.hidden) == str(HIDDEN_V1_1) and feat_dim >= FEAT_DIM:
+                    hidden = int(teacher.hidden)
+                    print(
+                        f"[facn] match teacher hidden={hidden} for weight init",
+                        flush=True,
+                    )
+            print(
+                f"[facn] distill from {distill_path} "
+                f"feat={getattr(teacher, 'feat_dim', FEAT_DIM_V1)} "
+                f"T={args.distill_temp} kl={args.distill_kl}",
+                flush=True,
+            )
+
+    net = FacnNet(
+        feat_dim=feat_dim, hidden=hidden, n_out=n_out, arch=str(args.arch)
+    ).to(device)
     net.target = target_mode
+    if teacher is not None and int(net.hidden) == int(teacher.hidden):
+        with torch.no_grad():
+            tw = teacher.state_dict()
+            sw = net.state_dict()
+            # Pad first Linear: copy 22-d columns, zero-init extra feat cols.
+            w0 = sw["net.0.weight"]
+            w0.zero_()
+            t0 = tw["net.0.weight"]
+            cols = min(w0.shape[1], t0.shape[1])
+            w0[:, :cols] = t0[:, :cols]
+            sw["net.0.bias"].copy_(tw["net.0.bias"])
+            for key in ("net.2.weight", "net.2.bias", "net.4.weight", "net.4.bias"):
+                if key in tw and key in sw and tw[key].shape == sw[key].shape:
+                    sw[key].copy_(tw[key])
+            net.load_state_dict(sw)
+        print("[facn] warm-start: copied v1 weights (extra feats zero-col)", flush=True)
     opt = AdamW(net.parameters(), lr=float(args.lr), weight_decay=1e-4)
 
     best_acc = -1.0
     best_val_hit = -1.0
+    best_agree = -1.0
     best_state = None
     run_l = 0.0
     run_a = 0.0
     n_log = 0
     hist: List[dict] = []
     allow_sh = not bool(args.no_real_sh)
+    T_dist = float(args.distill_temp)
+    kl_w = float(args.distill_kl) if teacher is not None else 0.0
 
     for step in range(1, int(args.steps) + 1):
-        xb = np.zeros((args.batch, FEAT_DIM), dtype=np.float32)
+        xb = np.zeros((args.batch, feat_dim), dtype=np.float32)
         yb = np.zeros((args.batch,), dtype=np.int64)
         for b in range(int(args.batch)):
             f, lab, _ = _sample(
@@ -361,13 +566,34 @@ def main() -> int:
                 oracle_frac=float(args.oracle_frac),
                 allow_real_sh=allow_sh,
                 target_mode=target_mode,
+                raise_ids=raise_ids,
+                raise_frac=0.4,
             )
-            xb[b] = f
+            if f.shape[0] >= feat_dim:
+                xb[b] = f[:feat_dim]
+            else:
+                xb[b, : f.shape[0]] = f
             yb[b] = lab
         t_x = torch.from_numpy(xb).to(device)
         t_y = torch.from_numpy(yb).to(device)
         logits = net(t_x)
-        loss = F.cross_entropy(logits, t_y)
+        if teacher is not None and target_mode == "k":
+            t_dim = int(getattr(teacher, "feat_dim", FEAT_DIM_V1))
+            with torch.no_grad():
+                t_logits = teacher(t_x[:, :t_dim])
+                t_hard = t_logits.argmax(dim=-1)
+            if bool(args.label_max_oracle):
+                # Raise-preserving: take the higher concurrency class.
+                t_y = torch.maximum(t_y, t_hard)
+            else:
+                t_y = t_hard
+            ce = F.cross_entropy(logits, t_y)
+            log_p = F.log_softmax(logits / T_dist, dim=-1)
+            q = F.softmax(t_logits / T_dist, dim=-1)
+            kl = F.kl_div(log_p, q, reduction="batchmean") * (T_dist * T_dist)
+            loss = (1.0 - kl_w) * ce + kl_w * kl
+        else:
+            loss = F.cross_entropy(logits, t_y)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -383,15 +609,33 @@ def main() -> int:
             val_hit = _map_hit_rate(
                 net, device, oracle, val_ids, target_mode=target_mode
             )
+            agree = float("nan")
+            if teacher is not None and target_mode == "k":
+                agree = _teacher_agree(
+                    net, teacher, device, val_ids if val_ids else train_ids[:64]
+                )
             print(
                 f"[facn] step={step} loss={al:.4f} acc={aa:.3f} "
-                f"val_map_hit={val_hit:.3f}",
+                f"val_map_hit={val_hit:.3f} v1_agree={agree:.3f}",
                 flush=True,
             )
             hist.append(
-                {"step": step, "loss": al, "acc": aa, "val_map_hit": val_hit}
+                {
+                    "step": step,
+                    "loss": al,
+                    "acc": aa,
+                    "val_map_hit": val_hit,
+                    "v1_agree": agree,
+                }
             )
-            if val_hit > best_val_hit or (val_hit != val_hit and aa > best_acc):
+            # Prefer teacher agreement when distilling (oracle hit ≠ easy throughput).
+            score = agree if agree == agree else val_hit
+            best_score = best_agree if best_agree == best_agree else best_val_hit
+            if score > best_score or (
+                score != score and val_hit > best_val_hit
+            ) or (score != score and val_hit != val_hit and aa > best_acc):
+                if agree == agree:
+                    best_agree = agree
                 best_val_hit = val_hit if val_hit == val_hit else best_val_hit
                 best_acc = aa
                 best_state = {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
@@ -406,9 +650,13 @@ def main() -> int:
                     steps=step,
                     acc=aa,
                     val_map_hit=val_hit,
+                    v1_agree=agree,
                     arch=str(args.arch),
                     target=target_mode,
                     n_out=n_out,
+                    feat_dim=feat_dim,
+                    hidden=hidden,
+                    distill_from=distill_path or None,
                     oracle_slots=sorted(oracle),
                     oracle_delta=delta_star,
                     split=splits,
@@ -421,6 +669,11 @@ def main() -> int:
     test_hit = _map_hit_rate(
         net, device, oracle, test_ids, target_mode=target_mode
     )
+    test_agree = float("nan")
+    if teacher is not None and target_mode == "k":
+        test_agree = _teacher_agree(
+            net, teacher, device, test_ids if test_ids else train_ids[:64]
+        )
     delta_star = {}
     for s, k in oracle.items():
         g = _load_geom(int(s))
@@ -433,9 +686,14 @@ def main() -> int:
         acc=best_acc,
         val_map_hit=best_val_hit,
         test_map_hit=test_hit,
+        v1_agree=best_agree,
+        test_v1_agree=test_agree,
         arch=str(args.arch),
         target=target_mode,
         n_out=n_out,
+        feat_dim=feat_dim,
+        hidden=hidden,
+        distill_from=distill_path or None,
         oracle_slots=sorted(oracle),
         oracle_delta=delta_star,
         split=splits,
@@ -450,7 +708,10 @@ def main() -> int:
                 "n_out": n_out,
                 "best_acc": best_acc,
                 "best_val_hit": best_val_hit,
+                "best_v1_agree": best_agree,
                 "test_map_hit": test_hit,
+                "test_v1_agree": test_agree,
+                "distill_from": distill_path or None,
                 "hist": hist,
                 "oracle_n": len(oracle),
                 "split": splits,
@@ -461,7 +722,8 @@ def main() -> int:
     )
     print(
         f"[facn] saved {out} best_acc={best_acc:.3f} "
-        f"val_hit={best_val_hit:.3f} test_hit={test_hit:.3f}",
+        f"val_hit={best_val_hit:.3f} test_hit={test_hit:.3f} "
+        f"v1_agree={best_agree:.3f} test_agree={test_agree:.3f}",
         flush=True,
     )
     return 0

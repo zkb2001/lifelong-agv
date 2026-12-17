@@ -143,7 +143,12 @@ def legal_actions(pos: Cell, obstacles: Set[Cell]) -> List[Action]:
     out: List[Action] = []
     for a, (dx, dy) in DIRS.items():
         nxt = (pos[0] + dx, pos[1] + dy)
-        if a == "Wait" or nxt not in obstacles:
+        if a == "Wait":
+            out.append(a)
+            continue
+        if not (1 <= nxt[0] <= 20 and 1 <= nxt[1] <= 20):
+            continue
+        if nxt not in obstacles:
             out.append(a)
     return out or ["Wait"]
 
@@ -157,5 +162,8 @@ def apply_action(pos: Cell, action: Action, obstacles: Set[Cell]) -> Cell:
     dx, dy = DIRS.get(action, (0, 0))
     nxt = (pos[0] + dx, pos[1] + dy)
     if action != "Wait" and nxt in obstacles:
+        return pos
+    # Competition arena is [1,20]; never emit OOB steps (home-on-rim → ±1).
+    if action != "Wait" and not (1 <= nxt[0] <= 20 and 1 <= nxt[1] <= 20):
         return pos
     return nxt

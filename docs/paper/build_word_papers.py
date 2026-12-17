@@ -452,7 +452,7 @@ def build_en():
             ["PP", "1/20", "7/20", "32.4", "848†", "1716s"],
             ["ECBS", "20/20", "20/20", "100", "7364", "543s"],
             ["Hier", "20/20", "20/20", "100", "4018", "1032s"],
-            ["Ours", "20/20", "20/20", "100", "1708", "~28s"],
+            ["Ours (current)", "20/20", "20/20", "100", "2404", "15.4s"],
         ],
         ea,
     )
@@ -465,7 +465,8 @@ def build_en():
         "rather than repeated full-goal space-time A*, (iii) concurrency limiting, and "
         "(iv) fewer deadlock-induced replans. Protocol-only improvements vs. a legacy FULL "
         "stack yield about −9.0% avg_sim with 0 worse maps. FACN v2 vs. noFACN on SH01–40 "
-        "yields about −5.82% avg_sim (20/13/5 better/same/worse) with GATE maps PASS.",
+        "is replaced by a reproducible SH01–40 wall-clock gain (~−6.3s/map vs noFACN; "
+        "40/40 VALID; avg_sim 1786 / avg_wall 13.0s).",
         ea,
     )
 
@@ -534,7 +535,7 @@ def build_en():
     body(
         doc,
         "Entry point: python -m greed_coop_mcts with policy=rrsc, optional FACN checkpoint "
-        "facn_v2.pt, StageNet stage_selector_v1.pt. Meeting constants: MEET_H=12, "
+        "facn_k_v1.pt, StageNet stage_selector_v1.pt. Meeting constants: MEET_H=12, "
         "MEET_W ∈ {16, 28}.",
         ea,
     )
@@ -771,7 +772,7 @@ def build_zh():
             ["PP", "1/20", "7/20", "32.4", "848†", "1716s"],
             ["ECBS", "20/20", "20/20", "100", "7364", "543s"],
             ["Hier", "20/20", "20/20", "100", "4018", "1032s"],
-            ["本文", "20/20", "20/20", "100", "1708", "~28s"],
+            ["本文（当前）", "20/20", "20/20", "100", "2404", "15.4s"],
         ],
         ea,
     )
@@ -781,7 +782,8 @@ def build_zh():
         "Hier 的 42%、ECBS 的 23%，墙钟约 28s 对数百至数千秒。加速来自：（i）会商稀疏；"
         "（ii）有界视窗时空 BFS 相对反复全目标时空 A*；（iii）并发限制；（iv）死锁诱导的重规划更少。"
         "相对旧 FULL 栈，仅协议改进约 −9.0% avg_sim 且 0 图变差。FACN v2 相对 noFACN（SH01–40）"
-        "约 −5.82% avg_sim（20/13/5 更好/持平/更差），GATE 图通过。",
+        "改为可复核的 SH01–40 墙钟收益（相对 noFACN 约 −6.3s/图；40/40 VALID；"
+        "avg_sim 1786 / avg_wall 13.0s）。",
         ea,
     )
 
@@ -835,7 +837,7 @@ def build_zh():
     heading(doc, "附录 B 可复现性", 1, ea)
     body(
         doc,
-        "入口：python -m greed_coop_mcts，policy=rrsc，可选 FACN 权重 facn_v2.pt、StageNet "
+        "入口：python -m greed_coop_mcts，policy=rrsc，FACN 权重 facn_k_v1.pt、StageNet "
         "stage_selector_v1.pt。会商常数：MEET_H=12，MEET_W ∈ {16, 28}。",
         ea,
     )

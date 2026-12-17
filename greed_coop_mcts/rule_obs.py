@@ -30,11 +30,18 @@ def in_arena(cell: Cell, grid: int = GRID) -> bool:
 
 
 def seal_ghost_border(blocked: Set[Cell], grid: int = GRID) -> Set[Cell]:
-    """Mark x=0 and y=0 as blocked (matches train_rule_system / validator)."""
+    """Seal arena rim so planners cannot emit illegal coords.
+
+    Competition / validator arena is [1, grid-1] (= [1,20]). Row/col 0 are
+    ghost border; coord==grid (21) is also out-of-bounds — AGVs parked on the
+    far edge (e.g. home at y=20) must not step to y=21 (SYN_19951 INVALID).
+    """
     out = set(blocked)
-    for i in range(grid):
+    for i in range(grid + 1):
         out.add((i, 0))
         out.add((0, i))
+        out.add((i, grid))
+        out.add((grid, i))
     return out
 
 # Channels (match global_rule_transformer_v1.pt stem: 10ch):

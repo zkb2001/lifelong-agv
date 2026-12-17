@@ -120,7 +120,12 @@ def _agent_feat(
     streak: int,
     region_occ: float,
     heat: float,
+    urgent: bool = False,
 ) -> np.ndarray:
+    # Channel 5: role (idle/assigned/loaded) with Urgent bump (+0.15).
+    role = 1.0 if loaded else (0.5 if assigned else 0.0)
+    if urgent and (loaded or assigned):
+        role = min(1.0, role + 0.15)
     return np.asarray(
         [
             cur[0] / float(GRID),
@@ -128,7 +133,7 @@ def _agent_feat(
             final[0] / float(GRID),
             final[1] / float(GRID),
             _manh(cur, final) / float(GRID * 2),
-            1.0 if loaded else (0.5 if assigned else 0.0),
+            role,
             min(1.0, float(streak) / 40.0),
             min(1.0, float(region_occ) / 6.0) + 0.25 * heat,
         ],
@@ -275,6 +280,10 @@ def teacher_priority(
     streak: int,
     dist_final: int,
     heat: float,
+    urgent: bool = False,
+    remaining_time: Optional[int] = None,
+    now: int = 0,
+    eta: Optional[float] = None,
 ) -> float:
     base = 1e6 if loaded else (1e5 if assigned else 1.0)
     # Congested / near-goal boost (RL-RH-PP lite)
@@ -282,6 +291,14 @@ def teacher_priority(
     if not loaded and not assigned:
         base = float(wait := 1.0 + streak)  # noqa: F841 — idle low
         base = 10.0 + float(streak) + 100.0 * heat
+    if urgent and (loaded or assigned):
+        from greed_coop_mcts.urgent_tasks import priority_boost
+
+        base += priority_boost(
+            {"priority": "Urgent", "remaining_time": remaining_time},
+            now=int(now),
+            eta=eta,
+        )
     return float(base)
 
 
@@ -293,23 +310,17 @@ class StageSelector:
         net: Optional[StageSelectorNet] = None,
         *,
         device: str = "cpu",
-        use_net: bool = True,
+        use_net: bool = False,
         use_cgpn: bool = False,
     ):
         self.device = device
         self.net = net
+        # Neural StageNet is opt-in / downgradeable; teacher staging is default.
         if use_net and self.net is None:
             self.net = load_stage_net(device=device)
         self.cgpn = None
         self.n_cgpn_priority = 0
-        if use_cgpn:
-            try:
-                from greed_coop_mcts.cgpn import CGPNRuntime
-
-                # SDCR: geometry same-dest residual (no fragile IL net required).
-                self.cgpn = CGPNRuntime(device=device, use_net=False)
-            except Exception:  # noqa: BLE001
-                self.cgpn = None
+        del use_cgpn  # CGPN experimental module removed from paper stack
         self.n_choices = 0
         self.n_final = 0
         self.n_clear = 0
@@ -330,8 +341,15 @@ class StageSelector:
         conflict_heat: Optional[np.ndarray],
         region_occ: Dict[Tuple[int, int], int],
         edge_cost_fn=None,
+        urgent: Optional[Set[str]] = None,
+        remaining_time: Optional[Dict[str, int]] = None,
+        now: int = 0,
+        assign_policy=None,
     ) -> Dict[str, StageChoice]:
         occupied = {poses[n][:2] for n in names}
+        urgent_set = set(urgent or ())
+        rt_map = dict(remaining_time or {})
+        now_i = int(now)
         agent_rows = []
         cand_rows = []
         masks = []
@@ -362,6 +380,7 @@ class StageSelector:
                 streak=int(blocked_streak.get(n, 0)),
                 region_occ=rocc,
                 heat=heat,
+                urgent=n in urgent_set,
             )
             cfeats = []
             mask = []
@@ -431,6 +450,33 @@ class StageSelector:
                     p = 1e5 + p
                 else:
                     p = 10.0 + p
+                if n in urgent_set and (n in loaded or n in assigned):
+                    _path = paths.get(n) or []
+                    if assign_policy is not None:
+                        p += float(
+                            assign_policy.learned_priority_boost(
+                                urgent=True,
+                                remaining_time=rt_map.get(n),
+                                now=now_i,
+                                path_len=max(0, len(_path) - 1),
+                                loaded=n in loaded,
+                                assigned=n in assigned,
+                            )
+                        )
+                        # Tiny floor so Urgent never sinks below Normal carriers.
+                        p += 2e5
+                    else:
+                        from greed_coop_mcts.urgent_tasks import priority_boost
+
+                        _eta = 1.35 * float(max(0, len(_path) - 1)) + 8.0
+                        p += priority_boost(
+                            {
+                                "priority": "Urgent",
+                                "remaining_time": rt_map.get(n),
+                            },
+                            now=now_i,
+                            eta=_eta,
+                        )
                 choices[n] = StageChoice(
                     agent=n,
                     kind=kind,
@@ -466,13 +512,45 @@ class StageSelector:
                 )
                 kind, cell = cands[j]
                 role = self._role_for(n, kind, loaded, assigned)
-                p = teacher_priority(
-                    loaded=n in loaded,
-                    assigned=n in assigned,
-                    streak=int(blocked_streak.get(n, 0)),
-                    dist_final=_manh(cur, final),
-                    heat=heat,
-                )
+                _path = paths.get(n) or []
+                _eta = 1.35 * float(max(0, len(_path) - 1)) + 8.0
+                if assign_policy is not None and n in urgent_set and (
+                    n in loaded or n in assigned
+                ):
+                    p = teacher_priority(
+                        loaded=n in loaded,
+                        assigned=n in assigned,
+                        streak=int(blocked_streak.get(n, 0)),
+                        dist_final=_manh(cur, final),
+                        heat=heat,
+                        urgent=False,
+                        remaining_time=None,
+                        now=now_i,
+                        eta=_eta,
+                    )
+                    p += float(
+                        assign_policy.learned_priority_boost(
+                            urgent=True,
+                            remaining_time=rt_map.get(n),
+                            now=now_i,
+                            path_len=max(0, len(_path) - 1),
+                            loaded=n in loaded,
+                            assigned=n in assigned,
+                        )
+                    )
+                    p += 2e5
+                else:
+                    p = teacher_priority(
+                        loaded=n in loaded,
+                        assigned=n in assigned,
+                        streak=int(blocked_streak.get(n, 0)),
+                        dist_final=_manh(cur, final),
+                        heat=heat,
+                        urgent=n in urgent_set,
+                        remaining_time=rt_map.get(n),
+                        now=now_i,
+                        eta=_eta,
+                    )
                 choices[n] = StageChoice(
                     agent=n, kind=kind, cell=cell, role=role, priority=p
                 )

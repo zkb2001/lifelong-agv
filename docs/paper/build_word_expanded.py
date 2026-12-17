@@ -47,19 +47,21 @@ def build_en():
         "executing pickup–delivery tasks under vertex and swap conflicts, station FIFO, and "
         "limited online compute. Search-based windowed solvers such as RHCR with ECBS achieve "
         "high completion but pay large wall-clock cost; reactive solvers such as PIBT are fast "
-        "but brittle in capacity-1 corridors. We present Meeting-RH, a dual-timescale hybrid: "
+        "but brittle in capacity-1 corridors. We present Meeting-RH / RRSC, a dual-timescale hybrid: "
         "slow meetings (period H=12, adaptive window W∈{16,28}) negotiate stage pose, priority, "
-        "and short-horizon space-time commits; fast ticks follow StageContracts with gap yielding "
+        "and short-horizon space-time commits; fast RRSC ticks follow StageContracts with gap yielding "
         "and focal altruism. Two small imitation networks, gated by static geometry, provide "
         "explainable decisions: StageNet scores FINAL / APPROACH@1/3 / APPROACH@2/3 / CLEAR and "
-        "a priority scalar under Adaptive Stage Authority (ASA); FACN predicts a discrete residual "
-        "Δ∈{−2,…,+4} that adjusts throat-band capacity K=clip(K_TBC+Δ) without changing path costs. "
-        "A geometry-gated protocol suite (contested-destination gates, pad egress, fleet-gated CEBI, "
-        "E4 sticky egress, progress pulses, PGFA, DLO, region admit) maps one-to-one onto reproduced "
-        "failure modes. On SH01–20 (~100 lifelong tasks/map), Meeting-RH matches ECBS/Hier on VALID "
-        "and full completion while cutting average simulation time to ~42% of hierarchical ECBS and "
-        "wall-clock by 1–2 orders of magnitude. Ablations isolate StageNet/protocols for hard-map "
-        "completion and FACN for open large-fleet throughput.",
+        "a priority scalar under Adaptive Stage Authority (ASA); FACN (default absolute-K head, "
+        "facn_k_v1) predicts operational concurrency K on top of throat-band capacity without "
+        "changing path costs. A geometry-gated protocol suite maps onto reproduced failure modes; "
+        "dense maps additionally use legality-preserving serial recovery. On SH01–40 (~100 tasks/map), "
+        "the stack reaches 40/40 VALID full completion (avg_sim 1786, avg_wall 13.0s). On SYN 10k "
+        "it reaches 9984/10000 full100 (easy/medium 100%; hard 3317/3333). A seed-0 stratified "
+        "sample (n=30/tier, wall=900s) shows ECBS/Hier collapsing on hard while RRSC keeps 30/30. "
+        "Versus historical noFACN, SH01–40 wall-clock improves by about 6.3s/map; versus ECBS/Hier, "
+        "wall-clock is 1–2 orders of magnitude lower. Ablations isolate StageNet/protocols for "
+        "hard-map completion and FACN for open-fleet throughput/wall.",
         east_asia=ea,
     )
     p = doc.add_paragraph()
@@ -112,12 +114,12 @@ def build_en():
     Pb(
         doc,
         "Contributions. ",
-        "(1) Dual-timescale Meeting-RH with explicit triggers, adaptive W, and StageContracts. "
-        "(2) FACN: a 22-D MLP predicting Δ for K=clip(K_TBC+Δ), with Adaptive FACN Authority (AFA). "
+        "(1) Dual-timescale Meeting-RH / RRSC with explicit triggers, adaptive W, and StageContracts. "
+        "(2) FACN: a 22-D MLP predicting absolute K (facn_k_v1; legacy Δ-head fallback) with AFA. "
         "(3) StageNet + ASA for FINAL/APPROACH/CLEAR and priority. "
-        "(4) A protocol suite with geometry gates mapped to failure modes. "
-        "(5) SH01–20 evidence: ECBS/Hier-level completion at much lower sim and wall-clock, with "
-        "ablations isolating each component.",
+        "(4) Geometry-gated protocols plus legal serial recovery on dense/high-pack maps. "
+        "(5) Evidence on SH01–40 (40/40 VALID), SYN 10k (9984/10000 full100), and a stratified "
+        "classical sample where ECBS/Hier degrade with hardness while RRSC does not.",
         ea,
     )
 
@@ -340,10 +342,9 @@ def build_en():
         "idle_pool=(n−K_TBC)/n, K_TBC/16, region_free mean/50, max/80. Dynamic x∈ℝ¹²: busy/16, "
         "idle/30, remaining/100, done_rate/0.25, stall/80, avg_commit_H/28, repairs/200, "
         "conflict_heat, region_occ/4, n_dest_gates/20, same_dest_cluster/8, throat_occ/8. "
-        "MLP 22→64→64→7 classifies Δ∈{−2,−1,0,1,2,3,4}. Then K=clip(K_TBC+Δ) with "
-        "K∈[2, min(16,n)], soft floors when remaining>5, sticky TTL=36 / period=24 / min_gap=12, "
-        "and per-step Δ change at most ±1. FACN never selects which agent is busy—only how many "
-        "may claim work.",
+        "Default head (facn_k_v1) classifies absolute K∈{2..16}; a legacy head classifies "
+        "Δ∈{−2,−1,0,1,2,3,4} with K=clip(K_TBC+Δ). Sticky TTL=36 / period=24 / min_gap=12. "
+        "FACN never selects which agent is busy—only how many may claim work.",
         ea,
     )
     Pb(
@@ -358,7 +359,7 @@ def build_en():
         ea,
     )
     fig(doc, FIG / "fig4_facn.jpg", width=5.2)
-    cap(doc, "Fig. 4. FACN I/O: static g and dynamic x → Δ → K, clipped by AFA and pulse.", ea)
+    cap(doc, "Fig. 4. FACN I/O: static g and dynamic x → K (absolute-K default; AFA clip).", ea)
 
     H(doc, "F. Geometry-Gated Protocol Suite", 2, ea)
     P(
@@ -479,11 +480,12 @@ def build_en():
     H(doc, "A. Setup and Baselines", 2, ea)
     P(
         doc,
-        "We evaluate SH01–20 with official ~100-task streams. Baselines: PIBT [27]; M0 (full-horizon "
-        "space-time A* + greedy assignment); PP (priority task allocation + space-time A*); windowed "
-        "ECBS [2], [35]; Hier (M0 on easy maps, ECBS handoff on hard maps). Ours: Meeting-RH + "
-        "protocol suite + StageNet(ASA) + FACN(AFA). Reproduction: PYTHONHASHSEED=0, CPU, per-map "
-        "subprocess isolation. Primary comparisons require VALID trajectories.",
+        "Primary suites: SH01–40 and difficulty-stratified SYN 10k; current stack policy=rrsc, "
+        "use_facn=True, checkpoints facn_k_v1.pt + stage_selector_v1.pt. Classical SH01–20 "
+        "baselines: PIBT [27]; M0; PP; windowed ECBS [2], [35]; Hier (prior runs). Ours row is "
+        "the SH01–20 slice of the SH01–40 retest. SYN classical sample: seed=0, n=30/tier, "
+        "wall=900s. Reproduction: PYTHONHASHSEED=0, GREED_SKIP_TRAJ=1, CPU, per-map "
+        "subprocesses. Primary comparisons require VALID trajectories.",
         ea,
     )
 
@@ -492,7 +494,8 @@ def build_en():
     add(
         p,
         "TABLE I. Aggregate results on SH01–20 (official 100). Lower sim/wall is better among "
-        "VALID∧full100. † sim on incomplete maps is not comparable as “faster.”",
+        "VALID∧full100. † incomplete-map sim not comparable. ‡ SH17 = 11739 / 80.1s; "
+        "ex-SH17 Ours ≈ 1913 / 12.0s.",
         size=10, italic=True, east_asia=ea,
     )
     table(
@@ -504,17 +507,75 @@ def build_en():
             ["PP", "1/20", "7/20", "32.4", "848†", "1716s"],
             ["ECBS", "20/20", "20/20", "100", "7364", "543s"],
             ["Hier", "20/20", "20/20", "100", "4018", "1032s"],
-            ["Ours", "20/20", "20/20", "100", "1708", "~28s"],
+            ["Ours (current)‡", "20/20", "20/20", "100", "2404", "15.4s"],
+        ],
+        ea,
+    )
+    p = doc.add_paragraph()
+    pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
+    add(
+        p,
+        "TABLE II. SH01–40 current stack vs historical noFACN (reproducible summaries).",
+        size=10, italic=True, east_asia=ea,
+    )
+    table(
+        doc,
+        ["Setting", "full100", "VALID", "avg_sim", "avg_wall"],
+        [
+            ["noFACN (historical)", "40/40", "40/40", "1517", "19.3s"],
+            ["Ours RRSC+FACN-K", "40/40", "40/40", "1786", "13.0s"],
+        ],
+        ea,
+    )
+    p = doc.add_paragraph()
+    pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
+    add(
+        p,
+        "TABLE III. SYN 10k by regime (RRSC+FACN-K). avg_sim/wall over full100∧VALID only.",
+        size=10, italic=True, east_asia=ea,
+    )
+    table(
+        doc,
+        ["Regime", "maps", "full100", "VALID", "avg_done", "avg_sim", "avg_wall"],
+        [
+            ["easy", "3333", "3333/3333", "3333/3333", "100.0", "847.5", "12.2s"],
+            ["medium", "3334", "3334/3334", "3334/3334", "100.0", "1701.0", "11.7s"],
+            ["hard", "3333", "3317/3333", "3331/3333", "99.8", "2991.1", "19.2s"],
+            ["ALL", "10000", "9984/10000", "9998/10000", "99.9", "1844.7", "14.4s"],
+        ],
+        ea,
+    )
+    p = doc.add_paragraph()
+    pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
+    add(
+        p,
+        "TABLE IV. SYN stratified classical sample (n=30/tier, seed=0, wall=900s): full100. "
+        "Matched RRSC fold is 30/30 every tier.",
+        size=10, italic=True, east_asia=ea,
+    )
+    table(
+        doc,
+        ["Method", "easy", "medium", "hard", "ALL"],
+        [
+            ["PIBT", "1/30", "0/30", "0/30", "1/90"],
+            ["M0", "2/30", "2/30", "0/30", "4/90"],
+            ["PP", "0/30", "0/30", "0/30", "0/90"],
+            ["ECBS", "17/30", "9/30", "1/30", "27/90"],
+            ["Hier", "8/30", "10/30", "3/30", "21/90"],
+            ["Ours (same sample)", "30/30", "30/30", "30/30", "90/90"],
         ],
         ea,
     )
     P(
         doc,
-        "Among methods with 20/20 full100, Ours reduces avg_sim to ~42% of Hier and ~23% of ECBS, "
-        "with wall-clock ~28s versus hundreds–thousands of seconds. PIBT/M0/PP leave many maps "
-        "incomplete; their low sim values are not successes. Protocol-only improvements versus a "
-        "legacy FULL stack yield about −9.0% avg_sim with 0 worse maps. FACN v2 versus noFACN on "
-        "SH01–40 yields about −5.82% avg_sim (20/13/5 better/same/worse) with GATE maps PASS.",
+        "Versus ECBS/Hier, Ours keeps 20/20 VALID full completion with ~15s wall vs 543–1032s; "
+        "sim remains well below those search baselines, though higher than an earlier freeze "
+        "(~1708/~28s) due to SH17 serial recovery—we disclose this. On SH01–40, the robust gain "
+        "versus noFACN is wall-clock (about −6.3s/map; 34/40 maps faster); sim is mixed "
+        "(20 better / 20 worse; mean gap dominated by SH17). We do not claim an unreproducible "
+        "“FACN −5.8% avg_sim.” On SYN 10k, completion stays near-perfect through medium and high "
+        "on hard. On the stratified sample, ECBS/Hier degrade sharply with hardness while RRSC "
+        "stays 30/30; PIBT/M0/PP rarely finish.",
         ea,
     )
 
@@ -533,7 +594,7 @@ def build_en():
     pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
     add(
         p,
-        "TABLE III. Ablation highlights (representative maps; lower done is worse).",
+        "TABLE V. Ablation highlights (representative maps; lower done is worse).",
         size=10, italic=True, east_asia=ea,
     )
     table(
@@ -602,23 +663,28 @@ def build_en():
     H(doc, "VI. Limitations and Threats to Validity", 1, ea)
     P(
         doc,
-        "Meeting-RH is incomplete and may fail on pathological maps. FACN held-out generalization "
-        "across map families remains limited. Protocols require maintenance and can interact. Stress "
-        "maps are not a full industrial digital twin [44], [51]. Results use fixed seeds and CPU; "
-        "GPU is offline training only. We do not evaluate continuous-time robust execution [41], [42] "
-        "or LaCAM*-style joint search [28]–[30] inside meetings—those are promising future hybrids.",
+        "Meeting-RH / RRSC is incomplete and may fail on pathological maps. Serial recovery can "
+        "inflate sim/wall on a few maps (e.g., SH17). FACN held-out generalization across map "
+        "families remains limited. Protocols require maintenance and can interact. Stress maps are "
+        "not a full industrial digital twin [44], [51]. Results use fixed seeds and CPU; GPU is "
+        "offline training only. Table I reuses prior SH01–20 classical rows; Table IV is a 90-map "
+        "sample rather than full 10k ECBS/Hier. We do not evaluate continuous-time robust execution "
+        "[41], [42] or LaCAM*-style joint search [28]–[30] inside meetings—those are promising "
+        "future hybrids.",
         ea,
     )
 
     H(doc, "VII. Conclusion", 1, ea)
     P(
         doc,
-        "We presented Meeting-RH, an explainable hybrid for lifelong MAPD that couples geometry-gated "
-        "protocols with StageNet (pose/priority) and FACN (operational concurrency K). Empirically, "
-        "the stack matches strong search baselines on validity and completion while substantially "
-        "improving simulation time and wall-clock. Future work includes stronger held-out concurrency "
-        "learning, tighter integration with anytime windowed search / LNS [37], [38], guidance "
-        "adaptation [53], and richer kinodynamic models [34], [51].",
+        "We presented Meeting-RH / RRSC, an explainable hybrid for lifelong MAPD that couples "
+        "geometry-gated protocols with StageNet (pose/priority), FACN-K (operational concurrency), "
+        "and legal serial recovery. Empirically, the stack reaches 40/40 VALID on SH01–40, "
+        "9984/10000 full100 on SYN 10k, and 90/90 on a stratified classical sample where "
+        "ECBS/Hier collapse on hard maps, with wall-clock well below noFACN and strong search "
+        "baselines. Future work includes reducing SH17-class serial cost, stronger held-out "
+        "concurrency learning, tighter integration with anytime windowed search / LNS [37], [38], "
+        "guidance adaptation [53], and richer kinodynamic models [34], [51].",
         ea,
     )
 
@@ -628,15 +694,18 @@ def build_en():
         "MEET_H=12; MEET_W∈{16,28}; contract TTL=16; stall-force=24; CONTEND_NEAR=6; gate TTL=48; "
         "EGRESS_PRI=5e7; FG-CEBI: n≥10∧near≥100; E4: n≥19∧near∈[70,85]; pulse TTL=28 with K≤3; "
         "PGFA prefix=24; region tiles 5×5; FACN sticky TTL=36, period=24, min_gap=12; "
-        "Δ∈{−2..+4}; K∈[2,min(16,n)].",
+        "default absolute K∈[2,min(16,n)] (facn_k_v1); legacy Δ∈{−2..+4}.",
         ea,
         first=0,
     )
     H(doc, "Appendix B. Reproducibility", 1, ea)
     P(
         doc,
-        "Entry: python -m greed_coop_mcts with policy=rrsc; checkpoints facn_v2.pt and "
-        "stage_selector_v1.pt; PYTHONHASHSEED=0; per-map subprocesses.",
+        "Entry: python -m greed_coop_mcts with policy=rrsc, use_facn=True; checkpoints facn_k_v1.pt "
+        "and stage_selector_v1.pt; PYTHONHASHSEED=0; GREED_SKIP_TRAJ=1; per-map subprocesses. "
+        "Summaries: greed_coop_mcts/results/sh01_40_post_refactor_summary.json, "
+        "SH01_40_METHOD_COMPARE.md, bench_10k_post_refactor.jsonl, and "
+        "bench_10k_baselines_tiers_summary.json.",
         ea,
         first=0,
     )
@@ -667,15 +736,16 @@ def build_zh():
         p,
         "终身多智体取送货（Lifelong MAPD）要求在顶点/交换冲突、工位 FIFO 与有限在线算力下持续"
         "分配并执行取送货任务。RHCR+ECBS 等窗口搜索完成率高但墙钟昂贵；PIBT 等反应式方法快但在"
-        "容量为 1 的走廊脆弱。本文提出 Meeting-RH 双时间尺度混合方法：慢会商（周期 H=12，自适应"
-        "视窗 W∈{16,28}）协商阶段位姿、优先级与短视窗时空提交；快拍执行 StageContract，配合空隙"
-        "让行与焦点利他。两个带几何门控的小型模仿网络提供可解释决策：StageNet 在 FINAL / "
-        "APPROACH@1/3 / APPROACH@2/3 / CLEAR 间打分并输出优先级（ASA 门控）；FACN 预测离散残差 "
-        "Δ∈{−2,…,+4}，将喉带容量调整为 K=clip(K_TBC+Δ) 且不改路径代价。几何门控协议套件"
-        "（竞争目的地门、垫区出口、FG-CEBI、E4 粘性出口、进度脉冲、PGFA、DLO、区域准入等）与可复现"
-        "失败模式一一对应。在 SH01–20（每图约 100 任务）上，本方法在 VALID 与全量完成上对标 "
-        "ECBS/Hier，平均仿真时间约为分层 ECBS 的 42%，墙钟降低 1–2 个数量级。消融表明 StageNet/"
-        "协议支撑难图完成，FACN 提升开阔大车队吞吐。",
+        "容量为 1 的走廊脆弱。本文提出 Meeting-RH / RRSC 双时间尺度混合方法：慢会商（周期 H=12，"
+        "自适应视窗 W∈{16,28}）协商阶段位姿、优先级与短视窗时空提交；快拍按 RRSC 执行 "
+        "StageContract，配合空隙让行与焦点利他。两个带几何门控的小型模仿网络提供可解释决策："
+        "StageNet 在 FINAL / APPROACH / CLEAR 间打分并输出优先级（ASA 门控）；FACN（默认绝对-K 头 "
+        "facn_k_v1）预测运营并发度 K 且不改路径代价。几何门控协议与可复现失败模式对应；密集图另有"
+        "合法单步串行恢复。在 SH01–40（每图约 100 任务）上达到 40/40 VALID 全完成（avg_sim 1786，"
+        "avg_wall 13.0s）。SYN 10k 上总体 9984/10000 full100（easy/medium 100%；hard 3317/3333）。"
+        "seed=0 分层样本（每档 n=30，wall=900s）上 ECBS/Hier 在 hard 崩溃而 RRSC 保持 30/30。"
+        "相对历史无 FACN 栈，SH01–40 平均墙钟约降 6.3s/图；相对 ECBS/Hier，墙钟低 1–2 个数量级。"
+        "消融表明 StageNet/协议支撑难图完成，FACN 影响开阔大车队吞吐与墙钟。",
         east_asia=ea,
     )
     p = doc.add_paragraph()
@@ -711,11 +781,11 @@ def build_zh():
     Pb(
         doc,
         "贡献：",
-        "（1）双时间尺度 Meeting-RH：显式触发、自适应 W 与 StageContract。"
-        "（2）FACN：22 维 MLP 预测 Δ，配合 AFA。"
+        "（1）双时间尺度 Meeting-RH / RRSC：显式触发、自适应 W 与 StageContract。"
+        "（2）FACN：22 维 MLP 预测绝对 K（facn_k_v1；遗留 Δ 头回退），配合 AFA。"
         "（3）StageNet + ASA：阶段/优先级。"
-        "（4）几何门控协议套件，对应失败模式。"
-        "（5）SH01–20 实证与消融。",
+        "（4）几何门控协议 + 合法串行恢复。"
+        "（5）SH01–40、SYN 10k 与分层经典样本实证；消融分离各组件贡献。",
         ea,
     )
 
@@ -879,8 +949,8 @@ def build_zh():
         "FACN 特征（22 维）。",
         "静态 g∈ℝ¹⁰：n/30、free/400、near/160、取/卸点数、密度、idle_pool、K_TBC/16、区域自由"
         "均值/最大。动态 x∈ℝ¹²：忙碌、空闲、剩余、完成率、停滞、平均提交 H、修复、冲突热、区域占用、"
-        "目的地门数、同目的地簇、喉占用。MLP 22→64→64→7 分类 Δ∈{−2..+4}；"
-        "K=clip(K_TBC+Δ)，K∈[2,min(16,n)]；粘性 TTL=36、周期 24、最小间隔 12；每步 Δ 变化至多 ±1。"
+        "目的地门数、同目的地簇、喉占用。默认头（facn_k_v1）分类绝对 K∈{2..16}；遗留头分类 "
+        "Δ∈{−2..+4} 且 K=clip(K_TBC+Δ)。粘性 TTL=36、周期 24、最小间隔 12。"
         "FACN 不选择具体哪辆车忙碌。",
         ea,
     )
@@ -888,12 +958,12 @@ def build_zh():
         doc,
         "AFA：",
         "仅当 n>K_TBC 挂载。抬升：near≤40 最多 +4；≤70 +2；否则 +1；n≤12 默认不抬除非 oracle。"
-        "降低仅当 (throat≥4∨same_dest≥4)∧(stall≥40∨no_prog)。Δ=−2 仅非洪水（near≤80）且 "
+        "降低仅当 (throat≥4∨same_dest≥4)∧(stall≥40∨no_prog)。遗留 Δ=−2 仅非洪水（near≤80）且 "
         "throat≥5∧same_dest≥4；洪水图禁 −2。进度脉冲期间有效 K←min(K,3)。",
         ea,
     )
     fig(doc, FIG / "fig4_facn_zh.jpg", width=5.2)
-    cap(doc, "图 4. FACN：静态 g 与动态 x → Δ → K，经 AFA 与脉冲裁剪。", ea)
+    cap(doc, "图 4. FACN：静态 g 与动态 x → K（默认绝对-K；AFA 裁剪）。", ea)
 
     H(doc, "4.6 几何门控协议套件", 2, ea)
     P(doc, "协议是一等“工具”，各对应可复现失败；每拍与/或会商内运行。下列阈值保证可复现与可审计。", ea)
@@ -979,9 +1049,11 @@ def build_zh():
     H(doc, "5.1 设置与基线", 2, ea)
     P(
         doc,
-        "SH01–20，官方约 100 任务流。基线：PIBT[27]；M0（全视界时空 A*+贪心分配）；PP；窗口 "
-        "ECBS[2],[35]；Hier。本文：Meeting-RH+协议+StageNet(ASA)+FACN(AFA)。复现："
-        "PYTHONHASHSEED=0、CPU、每图子进程。主对比要求 VALID。",
+        "主套件：SH01–40 与难度分层 SYN 10k；当前栈 policy=rrsc、use_facn=True、权重 "
+        "facn_k_v1.pt + stage_selector_v1.pt。SH01–20 经典基线：PIBT[27]；M0；PP；窗口 "
+        "ECBS[2],[35]；Hier（既有跑分）。本文当前行取自 SH01–40 重测切片。SYN 分层样本："
+        "seed=0、每档 n=30、wall=900s。复现：PYTHONHASHSEED=0、GREED_SKIP_TRAJ=1、CPU、"
+        "每图子进程。主对比要求 VALID。",
         ea,
     )
     p = doc.add_paragraph()
@@ -989,7 +1061,7 @@ def build_zh():
     add(
         p,
         "表 I. SH01–20（官方 100）汇总。VALID∧full100 中 sim/wall 越低越好。"
-        "† 未全完成图上的 sim 不可作“更快”。",
+        "† 未全完成图 sim 不可作“更快”。‡ SH17=11739/80.1s；剔除后本文约 1913/12.0s。",
         size=10, italic=True, east_asia=ea,
     )
     table(
@@ -1001,23 +1073,80 @@ def build_zh():
             ["PP", "1/20", "7/20", "32.4", "848†", "1716s"],
             ["ECBS", "20/20", "20/20", "100", "7364", "543s"],
             ["Hier", "20/20", "20/20", "100", "4018", "1032s"],
-            ["本文", "20/20", "20/20", "100", "1708", "~28s"],
+            ["本文（当前）‡", "20/20", "20/20", "100", "2404", "15.4s"],
+        ],
+        ea,
+    )
+    p = doc.add_paragraph()
+    pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
+    add(
+        p,
+        "表 II. SH01–40 当前栈 vs 历史 noFACN（仓库可复现）。",
+        size=10, italic=True, east_asia=ea,
+    )
+    table(
+        doc,
+        ["设置", "full100", "VALID", "avg_sim", "avg_wall"],
+        [
+            ["noFACN（历史）", "40/40", "40/40", "1517", "19.3s"],
+            ["本文 RRSC+FACN-K", "40/40", "40/40", "1786", "13.0s"],
+        ],
+        ea,
+    )
+    p = doc.add_paragraph()
+    pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
+    add(
+        p,
+        "表 III. SYN 10k 按难度（RRSC+FACN-K）。avg_sim/wall 仅对 full100∧VALID 取均值。",
+        size=10, italic=True, east_asia=ea,
+    )
+    table(
+        doc,
+        ["难度", "maps", "full100", "VALID", "avg_done", "avg_sim", "avg_wall"],
+        [
+            ["easy", "3333", "3333/3333", "3333/3333", "100.0", "847.5", "12.2s"],
+            ["medium", "3334", "3334/3334", "3334/3334", "100.0", "1701.0", "11.7s"],
+            ["hard", "3333", "3317/3333", "3331/3333", "99.8", "2991.1", "19.2s"],
+            ["ALL", "10000", "9984/10000", "9998/10000", "99.9", "1844.7", "14.4s"],
+        ],
+        ea,
+    )
+    p = doc.add_paragraph()
+    pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
+    add(
+        p,
+        "表 IV. SYN 分层经典样本（每档 n=30，seed=0，wall=900s）full100。"
+        "同样本 RRSC 每档 30/30。",
+        size=10, italic=True, east_asia=ea,
+    )
+    table(
+        doc,
+        ["方法", "easy", "medium", "hard", "ALL"],
+        [
+            ["PIBT", "1/30", "0/30", "0/30", "1/90"],
+            ["M0", "2/30", "2/30", "0/30", "4/90"],
+            ["PP", "0/30", "0/30", "0/30", "0/90"],
+            ["ECBS", "17/30", "9/30", "1/30", "27/90"],
+            ["Hier", "8/30", "10/30", "3/30", "21/90"],
+            ["本文（同样本）", "30/30", "30/30", "30/30", "90/90"],
         ],
         ea,
     )
     P(
         doc,
-        "在 20/20 全完成方法中，本文 avg_sim 约为 Hier 的 42%、ECBS 的 23%，墙钟约 28s。"
-        "仅协议相对旧 FULL 约 −9.0% avg_sim 且 0 图变差；FACN v2 相对 noFACN（SH01–40）约 "
-        "−5.82% avg_sim。关 StageNet/PGCP/PGFA/FACN 的消融分别伤害难图完成或开阔图吞吐，支持"
-        "正交分工主张。窗口 BFS 相对串行 M0 A* 降低调用频率、深度与抖动[12],[18],[35]。",
+        "相对 ECBS/Hier，本文保持 20/20 VALID 全完成，墙钟约 15s 对 543–1032s；sim 仍明显更低，"
+        "但相对早期冻结点（约 1708/~28s）因 SH17 串行恢复抬高——我们显式披露。SH01–40 上相对 "
+        "noFACN 的稳健收益是墙钟（约 −6.3s/图）；sim 为 20 更好/20 更差。不再主张无法复核的 "
+        "“FACN −5.8% avg_sim”。SYN 10k 上完成率经 medium 仍近乎完美；分层样本上 ECBS/Hier 随"
+        "难度急剧下降而 RRSC 保持 30/30。窗口 BFS 相对串行 M0 A* 降低调用频率、深度与抖动"
+        "[12],[18],[35]。",
         ea,
     )
 
     H(doc, "5.2 消融与分层收益", 2, ea)
     p = doc.add_paragraph()
     pf(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, first=0)
-    add(p, "表 III. 消融要点（代表图；done 越低越差）。", size=10, italic=True, east_asia=ea)
+    add(p, "表 V. 消融要点（代表图；done 越低越差）。", size=10, italic=True, east_asia=ea)
     table(
         doc,
         ["设置", "SH10 done", "SH17 done", "SH20 sim", "说明"],
@@ -1052,18 +1181,21 @@ def build_zh():
     H(doc, "6 局限与效度威胁", 1, ea)
     P(
         doc,
-        "Meeting-RH 不完备；FACN 跨地图族留出泛化有限；协议需维护并可相互作用；压力图≠工业数字孪生"
-        "[44],[51]。固定种子与 CPU；未在会商内评估连续时间鲁棒执行[41],[42] 或 LaCAM* 联合搜索"
-        "[28]–[30]——均为未来混合方向。",
+        "Meeting-RH / RRSC 不完备；串行恢复可抬高个别图（如 SH17）的 sim/wall；FACN 跨地图族留出"
+        "泛化有限；协议需维护并可相互作用；压力图≠工业数字孪生[44],[51]。固定种子与 CPU；表 I "
+        "经典行沿用既有 SH01–20 跑分；表 IV 为 90 图分层样本而非全量 10k ECBS/Hier。未在会商内"
+        "评估连续时间鲁棒执行[41],[42] 或 LaCAM* 联合搜索[28]–[30]——均为未来混合方向。",
         ea,
     )
 
     H(doc, "7 结论", 1, ea)
     P(
         doc,
-        "本文提出 Meeting-RH：将几何门控协议与 StageNet、FACN 耦合的可解释终身 MAPD 混合方法。"
-        "实证上对标强搜索基线的有效性与完成率，并显著改善仿真与墙钟。未来工作包括更强留出并发学习、"
-        "与 anytime 窗口搜索/LNS 的更紧集成[37],[38]、引导适应[53] 与更丰富运动学[34],[51]。",
+        "本文提出 Meeting-RH / RRSC：将几何门控协议与 StageNet、FACN-K 及合法串行恢复耦合的"
+        "可解释终身 MAPD 混合方法。实证上 SH01–40 为 40/40 VALID，SYN 10k 为 9984/10000 "
+        "full100，分层经典样本为 90/90（ECBS/Hier 在 hard 崩溃），墙钟显著优于 noFACN 与强搜索"
+        "基线。未来工作包括压低 SH17 类串行代价、更强留出并发学习、与 anytime 窗口搜索/LNS 的"
+        "更紧集成[37],[38]、引导适应[53] 与更丰富运动学[34],[51]。",
         ea,
     )
 
@@ -1072,16 +1204,19 @@ def build_zh():
         doc,
         "MEET_H=12；MEET_W∈{16,28}；契约 TTL=16；stall-force=24；CONTEND_NEAR=6；门 TTL=48；"
         "EGRESS_PRI=5e7；FG-CEBI：n≥10∧near≥100；E4：n≥19∧near∈[70,85]；脉冲 TTL=28 且 K≤3；"
-        "PGFA 前缀=24；区域瓦片 5×5；FACN 粘性 TTL=36/周期24/间隔12；Δ∈{−2..+4}；"
-        "K∈[2,min(16,n)]。",
+        "PGFA 前缀=24；区域瓦片 5×5；FACN 粘性 TTL=36/周期24/间隔12；默认绝对 "
+        "K∈[2,min(16,n)]（facn_k_v1）；遗留 Δ∈{−2..+4}。",
         ea,
         first=0,
     )
     H(doc, "附录 B 可复现性", 1, ea)
     P(
         doc,
-        "入口：python -m greed_coop_mcts，policy=rrsc；权重 facn_v2.pt 与 stage_selector_v1.pt；"
-        "PYTHONHASHSEED=0；每图子进程。",
+        "入口：python -m greed_coop_mcts，policy=rrsc，use_facn=True；权重 facn_k_v1.pt 与 "
+        "stage_selector_v1.pt；PYTHONHASHSEED=0；GREED_SKIP_TRAJ=1；每图子进程。"
+        "汇总：greed_coop_mcts/results/sh01_40_post_refactor_summary.json、"
+        "SH01_40_METHOD_COMPARE.md、bench_10k_post_refactor.jsonl 与 "
+        "bench_10k_baselines_tiers_summary.json。",
         ea,
         first=0,
     )

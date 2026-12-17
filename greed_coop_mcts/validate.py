@@ -59,14 +59,22 @@ def _basic_validate(traj: Path) -> dict:
 
 def format_validation_summary(rep: dict) -> str:
     if rep.get("ok"):
+        mode = str(rep.get("mode") or "")
+        if rep.get("skipped_traj") and mode == "online":
+            return "VALID ok (online)"
         return "VALID ok"
     iss = rep.get("issues") or {}
     parts = [
         f"coll={iss.get('n_collisions', 0)}",
         f"swap={iss.get('n_swaps', 0)}",
         f"mot={iss.get('n_illegal_motion', 0)}",
+        f"wall={iss.get('n_hard_wall', 0)}",
+        f"dwell={iss.get('n_pickup_unload_dwell', 0)}",
         f"fifo={iss.get('n_fifo_violations', 0)}",
     ]
+    mode = str(rep.get("mode") or "")
+    if mode:
+        parts.append(f"mode={mode}")
     return "INVALID " + " ".join(parts)
 
 

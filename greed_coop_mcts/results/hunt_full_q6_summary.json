@@ -1,0 +1,60 @@
+{
+  "wall_sh": 700.0,
+  "wall_syn": 700.0,
+  "sim": 80000,
+  "workers": 8,
+  "stop_vi": 0,
+  "q6": true,
+  "sh": {
+    "tag": "SH01-40",
+    "finished": 40,
+    "total_jobs": 40,
+    "ok": 39,
+    "valid_incomplete": 1,
+    "invalid": 0,
+    "error": 0,
+    "vi_ids": [
+      "SH17"
+    ],
+    "invalid_ids": [],
+    "error_ids": [],
+    "elapsed_s": 411.5,
+    "jsonl": "D:\\compitition\\MioVerse\\final_version\\greed_coop_mcts\\results\\sh01_40_q6.jsonl",
+    "stopped_early": false
+  },
+  "syn": {
+    "tag": "SYN10k",
+    "finished": 10000,
+    "total_jobs": 10000,
+    "ok": 9995,
+    "valid_incomplete": 5,
+    "invalid": 0,
+    "error": 0,
+    "vi_ids": [
+      "SYN_10603",
+      "SYN_11742",
+      "SYN_15966",
+      "SYN_17750",
+      "SYN_18050"
+    ],
+    "invalid_ids": [],
+    "error_ids": [],
+    "elapsed_s": 39348.9,
+    "jsonl": "D:\\compitition\\MioVerse\\final_version\\greed_coop_mcts\\results\\vi_hunt_stop10_v14.jsonl",
+    "stopped_early": false
+  },
+  "verdict": {
+    "sh_all_ok": false,
+    "syn_all_ok": false,
+    "sh_fail": [
+      "SH17"
+    ],
+    "syn_fail": [
+      "SYN_10603",
+      "SYN_11742",
+      "SYN_15966",
+      "SYN_17750",
+      "SYN_18050"
+    ]
+  }
+}

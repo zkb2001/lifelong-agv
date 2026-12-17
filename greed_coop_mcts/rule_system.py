@@ -71,14 +71,7 @@ class RealtimeRuleSystem:
         self.last_contract_t = -10**9
         self.contract_gap = 12
         self.n_restage = 0
-        # TERN / SoftGuidance overlays (set by solve; optional).
-        self.soft_guide = None
-        self.tern = None
-        self.use_tern: bool = False
         self.n_agents_hint: int = 0
-        # Residual only when solve sets lambda_tf > 0 (opt-in --tern).
-        self.lambda_soft: float = 0.0
-        self.lambda_tf: float = 0.0
 
     def refresh_guidance(
         self,
@@ -105,7 +98,7 @@ class RealtimeRuleSystem:
         self.stay_penalty = stay
 
     def edge_step_cost(self, cur: Cell, nxt: Cell) -> float:
-        """Guidance edge cost: rule-align (+ optional TERN residual when enabled)."""
+        """Guidance edge cost: rule-align (+ stay penalty from conflict heat)."""
         x, y = cur
         nx, ny = nxt
         if self.dirs is None:
@@ -126,35 +119,6 @@ class RealtimeRuleSystem:
             base = 1.0 if di == rule else off
             if self.stay_penalty is not None and 0 <= ny < GRID and 0 <= nx < GRID:
                 base += 0.12 * float(self.stay_penalty[ny, nx])
-
-        # SoftGuidance residual (open-floor fleets; λ set by solve geometry gate).
-        if (
-            self.soft_guide is not None
-            and float(self.lambda_soft) > 0.0
-            and self.stall < 40
-        ):
-            try:
-                # edge_cost ∈ [1, 3.5]; use excess over 1 as residual.
-                soft = float(self.soft_guide.edge_cost(cur, nxt)) - 1.0
-                if soft > 0.0:
-                    base += float(self.lambda_soft) * soft
-            except Exception:  # noqa: BLE001
-                pass
-
-        # Opt-in only: residual under high heat. Defaults keep baseline costs.
-        if (
-            self.use_tern
-            and self.tern is not None
-            and self.stall < 20
-            and self.lambda_tf > 0
-        ):
-            heat = self.last_conflict_heat
-            mean_heat = float(heat.mean()) if heat is not None else 0.0
-            if mean_heat >= 0.25:
-                try:
-                    base += 0.25 * float(self.tern.residual(cur, nxt))
-                except Exception:  # noqa: BLE001
-                    pass
 
         return float(base)
 

@@ -1,0 +1,420 @@
+[
+  {
+    "id": "SYN_19951",
+    "done": 75,
+    "rem": 25,
+    "sim": 15306,
+    "wall": 240.02,
+    "validate_ok": true,
+    "validate_summary": "VALID ok (online)",
+    "on_tags": {
+      "stall": 8,
+      "watchdog": 3
+    },
+    "off_tags": {
+      "progress": 4,
+      "mid-pack-escalate": 7
+    },
+    "fuse_n": 1,
+    "fuse_lines": [
+      "[greed_coop] mid-pack-fuse t=11650 tag=mid-pack-escalate pack=155 futile=3 hits=1 sticky=0 ban=1600 done=71/100"
+    ],
+    "plateau": [
+      {
+        "t": 11650,
+        "pack": 155,
+        "hits": 1,
+        "sticky": 0,
+        "done": 71
+      }
+    ],
+    "sticky_n": 0,
+    "first_sticky_t": null,
+    "early_rim_n": 0,
+    "early_rim_lines": [],
+    "rotate_n": 13,
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=155 near_pad_deg2=119 n=13",
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(1, 18) goal=(6, 17) path=18 stuck=50 since_unload=554 ttl=0 moved=Smokescreen on_pad=0 pad_who=None nxt_who=Hound st=(6, 16) st_who=Ironhide pads=[(7, 16), (6, 17)] dest=Xiamen carry=True n_carry=3 done=71/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(5, 20) goal=(6, 17) path=12 stuck=7 since_unload=350 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=None st=(6, 16) st_who=None pads=[(7, 16), (6, 17)] dest=Xiamen carry=True n_carry=3 done=71/100",
+      "[greed_coop] serial-dbg lead=Trailbreaker pos=(10, 19) goal=(9, 17) path=3 stuck=27 since_unload=150 ttl=1 moved=Ironhide on_pad=0 pad_who=None nxt_who=None st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=3 done=71/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(9, 20) goal=(6, 17) path=8 stuck=50 since_unload=650 ttl=0 moved=Trailbreaker on_pad=0 pad_who=None nxt_who=Prowl st=(6, 16) st_who=None pads=[(7, 16), (6, 17)] dest=Xiamen carry=True n_carry=3 done=71/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(1, 19) goal=(9, 17) path=16 stuck=86 since_unload=250 ttl=2 moved=Prowl on_pad=0 pad_who=None nxt_who=None st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=3 done=75/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(2, 18) goal=(6, 17) path=17 stuck=1 since_unload=750 ttl=48 moved=Sideswipe on_pad=0 pad_who=None nxt_who=Smokescreen st=(6, 16) st_who=None pads=[(7, 16), (6, 17)] dest=Xiamen carry=True n_carry=3 done=75/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(6, 20) goal=(9, 17) path=8 stuck=6 since_unload=50 ttl=0 moved=Smokescreen on_pad=0 pad_who=None nxt_who=None st=(9, 16) st_who=Optimus pads=[(9, 17)] dest=Beijing carry=True n_carry=3 done=75/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(5, 20) goal=(7, 16) path=12 stuck=0 since_unload=550 ttl=2 moved=Ratchet on_pad=0 pad_who=None nxt_who=None st=(6, 16) st_who=None pads=[(7, 16), (6, 17)] dest=Xiamen carry=True n_carry=3 done=75/100"
+    ],
+    "event_tail": [
+      "[greed_coop] livelock-AI t=14098 stall=1617 score=0.72 freeze=0.77 cblock=0.00 done=75/100 released=0 escape=8 crit=35 noprog=10 freeze->14168",
+      "[greed_coop] serial-mode ON (watchdog) t=14450 done=75/100 carry=3 approach=0",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(6, 20) goal=(9, 17) path=8 stuck=6 since_unload=50 ttl=0 moved=Smokescreen on_pad=0 pad_who=None nxt_who=None st=(9, 16) st_who=Optimus pads=[(9, 17)] dest=Beijing carry=True n_carry=3 done=75/100",
+      "[greed_coop] livelock-AI t=14519 stall=2038 score=0.70 freeze=0.85 cblock=0.00 done=75/100 released=0 escape=6 crit=17 noprog=12 freeze->14589",
+      "[greed_coop] serial tube-squat shove t=14550 who=['Optimus', 'Prowl'] done=75/100",
+      "[greed_coop] serial tube-squat shove t=14600 who=['Optimus', 'Prowl'] done=75/100",
+      "[greed_coop] livelock-AI t=14638 stall=2157 score=0.70 freeze=0.85 cblock=0.00 done=75/100 released=0 escape=6 crit=17 noprog=13 freeze->14708",
+      "[greed_coop] serial tube-squat shove t=14650 who=['Optimus', 'Prowl'] done=75/100",
+      "[greed_coop] serial tube-squat shove t=14700 who=['Optimus', 'Prowl'] done=75/100",
+      "[greed_coop] livelock-AI t=14738 stall=2257 score=0.70 freeze=0.85 cblock=0.00 done=75/100 released=0 escape=6 crit=26 noprog=14 freeze->14808",
+      "[greed_coop] serial tube-squat shove t=14750 who=['Optimus', 'Prowl'] done=75/100",
+      "[greed_coop] serial-lead rotate t=14760 lead=Sideswipe since_unload=310 done=75/100",
+      "[greed_coop] serial tube-squat shove t=14800 who=['Prowl'] done=75/100",
+      "[greed_coop] livelock-AI t=14828 stall=2347 score=0.70 freeze=0.85 cblock=0.00 done=75/100 released=0 escape=10 crit=26 noprog=15 freeze->14898",
+      "[greed_coop] serial tube-squat mid-hold t=14850 who=['Prowl'] done=75/100",
+      "[greed_coop] dense stall-recover t=14881 done=75/100 released=0 evacuate=14 pending=22",
+      "[greed_coop] serial tube-squat mid-hold t=14900 who=[] done=75/100",
+      "[greed_coop] serial tube-squat mid-hold t=14950 who=[] done=75/100",
+      "[greed_coop] livelock-AI t=15000 stall=119 score=0.70 freeze=0.85 cblock=0.00 done=75/100 released=0 escape=10 crit=26 noprog=17 freeze->15070",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(5, 20) goal=(7, 16) path=12 stuck=0 since_unload=550 ttl=2 moved=Ratchet on_pad=0 pad_who=None nxt_who=None st=(6, 16) st_who=None pads=[(7, 16), (6, 17)] dest=Xiamen carry=True n_carry=3 done=75/100",
+      "[greed_coop] serial tube-squat mid-hold t=15000 who=['Prowl'] done=75/100",
+      "[greed_coop] serial tube-squat mid-hold t=15050 who=['Prowl'] done=75/100",
+      "[greed_coop] livelock-AI t=15090 stall=209 score=0.70 freeze=0.85 cblock=0.00 done=75/100 released=0 escape=10 crit=25 noprog=18 freeze->15160",
+      "[greed_coop] serial tube-squat mid-hold t=15100 who=[] done=75/100",
+      "[greed_coop] serial tube-squat mid-hold t=15150 who=['Prowl'] done=75/100",
+      "[greed_coop] livelock-AI t=15180 stall=299 score=0.75 freeze=0.69 cblock=0.33 done=75/100 released=0 escape=10 crit=24 noprog=19 freeze->15250",
+      "[greed_coop] serial tube-squat mid-hold t=15200 who=['Prowl'] done=75/100",
+      "[greed_coop] serial-lead rotate t=15240 lead=Smokescreen since_unload=790 done=75/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=15250 pack=155 since=800 cool=400 done=75/100",
+      "[greed_coop] livelock-AI t=15270 stall=389 score=0.71 freeze=0.62 cblock=0.33 done=75/100 released=0 escape=6 crit=20 noprog=20 freeze->15340"
+    ],
+    "class_hint": "mid_plateau_no_sticky"
+  },
+  {
+    "id": "SYN_19790",
+    "done": 72,
+    "rem": 28,
+    "sim": 17311,
+    "wall": 240.04,
+    "validate_ok": true,
+    "validate_summary": "VALID ok (online)",
+    "on_tags": {
+      "stall": 5,
+      "watchdog": 4
+    },
+    "off_tags": {
+      "mid-pack-escalate": 8,
+      "progress": 2
+    },
+    "fuse_n": 2,
+    "fuse_lines": [
+      "[greed_coop] mid-pack-fuse t=10500 tag=mid-pack-escalate pack=152 futile=3 hits=1 sticky=0 ban=1600 done=70/100",
+      "[greed_coop] mid-pack-fuse t=15300 tag=mid-pack-escalate pack=152 futile=3 hits=2 sticky=0 ban=1600 done=70/100"
+    ],
+    "plateau": [
+      {
+        "t": 10500,
+        "pack": 152,
+        "hits": 1,
+        "sticky": 0,
+        "done": 70
+      },
+      {
+        "t": 15300,
+        "pack": 152,
+        "hits": 2,
+        "sticky": 0,
+        "done": 70
+      }
+    ],
+    "sticky_n": 0,
+    "first_sticky_t": null,
+    "early_rim_n": 0,
+    "early_rim_lines": [],
+    "rotate_n": 16,
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=152 near_pad_deg2=86 n=12",
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Bumblebee pos=(6, 1) goal=(6, 7) path=10 stuck=0 since_unload=500 ttl=2 moved=Megatron on_pad=0 pad_who=None nxt_who=Megatron st=(6, 8) st_who=None pads=[(6, 9), (6, 7)] dest=Suzhou carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial-dbg lead=Bumblebee pos=(6, 1) goal=(6, 7) path=10 stuck=3 since_unload=300 ttl=0 moved=Bumblebee on_pad=0 pad_who=None nxt_who=None st=(6, 8) st_who=None pads=[(6, 9), (6, 7)] dest=Suzhou carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial-dbg lead=Prowl pos=(4, 1) goal=(5, 4) path=6 stuck=50 since_unload=800 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Ironhide st=(6, 4) st_who=Jazz pads=[(5, 4), (6, 5), (6, 3)] dest=Shanghai carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial-dbg lead=Bumblebee pos=(6, 1) goal=(6, 7) path=10 stuck=0 since_unload=400 ttl=2 moved=Megatron on_pad=0 pad_who=None nxt_who=Megatron st=(6, 8) st_who=None pads=[(6, 9), (6, 7)] dest=Suzhou carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial-dbg lead=Prowl pos=(4, 1) goal=(5, 4) path=6 stuck=191 since_unload=200 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Ironhide st=(6, 4) st_who=None pads=[(5, 4), (6, 5), (6, 3)] dest=Shanghai carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial-dbg lead=Bumblebee pos=(6, 2) goal=(6, 7) path=9 stuck=1 since_unload=700 ttl=96 moved=Megatron on_pad=0 pad_who=None nxt_who=Megatron st=(6, 8) st_who=None pads=[(6, 9), (6, 7)] dest=Suzhou carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial-dbg lead=Bumblebee pos=(5, 1) goal=(6, 7) path=11 stuck=2 since_unload=500 ttl=0 moved=Bumblebee on_pad=0 pad_who=None nxt_who=None st=(6, 8) st_who=None pads=[(6, 9), (6, 7)] dest=Suzhou carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial-dbg lead=Prowl pos=(2, 3) goal=(6, 3) path=8 stuck=0 since_unload=100 ttl=0 moved=Prowl on_pad=0 pad_who=None nxt_who=None st=(6, 4) st_who=Ratchet pads=[(5, 4), (6, 5), (6, 3)] dest=Shanghai carry=True n_carry=3 done=70/100"
+    ],
+    "event_tail": [
+      "[greed_coop] serial tube-squat mid-hold t=14950 who=['Megatron', 'Ratchet'] done=70/100",
+      "[greed_coop] serial-dbg lead=Bumblebee pos=(5, 1) goal=(6, 7) path=11 stuck=2 since_unload=500 ttl=0 moved=Bumblebee on_pad=0 pad_who=None nxt_who=None st=(6, 8) st_who=None pads=[(6, 9), (6, 7)] dest=Suzhou carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial tube-squat mid-hold t=15000 who=[] done=70/100",
+      "[greed_coop] serial tube-squat mid-hold t=15050 who=[] done=70/100",
+      "[greed_coop] serial tube-squat mid-hold t=15100 who=['Megatron', 'Ratchet'] done=70/100",
+      "[greed_coop] serial tube-squat mid-hold t=15150 who=[] done=70/100",
+      "[greed_coop] serial tube-squat mid-hold t=15200 who=[] done=70/100",
+      "[greed_coop] serial-lead rotate t=15240 lead=Prowl since_unload=740 done=70/100",
+      "[greed_coop] serial tube-squat mid-hold t=15250 who=['Smokescreen', 'Megatron', 'Ratchet'] done=70/100",
+      "[greed_coop] livelock-AI t=15287 stall=1400 score=0.85 freeze=0.92 cblock=0.33 done=70/100 released=0 escape=5 crit=13 noprog=75 freeze->15357",
+      "[greed_coop] mid-pack-fuse t=15300 tag=mid-pack-escalate pack=152 futile=3 hits=2 sticky=0 ban=1600 done=70/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=15300 pack=152 since=800 cool=1600 done=70/100",
+      "[greed_coop] livelock-AI t=15454 stall=1567 score=0.73 freeze=0.92 cblock=0.00 done=70/100 released=0 escape=5 crit=10 noprog=76 freeze->15524",
+      "[greed_coop] livelock-AI t=15544 stall=1657 score=0.73 freeze=0.92 cblock=0.00 done=70/100 released=0 escape=5 crit=10 noprog=77 freeze->15614",
+      "[greed_coop] livelock-AI t=15659 stall=1772 score=0.71 freeze=0.83 cblock=0.33 done=70/100 released=0 escape=6 crit=15 noprog=78 freeze->15729",
+      "[greed_coop] livelock-AI t=15752 stall=1865 score=0.74 freeze=0.67 cblock=0.33 done=70/100 released=0 escape=6 crit=15 noprog=79 freeze->15822",
+      "[greed_coop] livelock-AI t=15856 stall=1969 score=0.71 freeze=0.75 cblock=0.00 done=70/100 released=0 escape=6 crit=15 noprog=80 freeze->15926",
+      "[greed_coop] livelock-AI t=16257 stall=2370 score=0.75 freeze=0.75 cblock=0.33 done=70/100 released=0 escape=6 crit=15 noprog=82 freeze->16327",
+      "[greed_coop] dense stall-recover t=16287 done=70/100 released=0 evacuate=15 pending=27",
+      "[greed_coop] livelock-AI t=16347 stall=60 score=0.77 freeze=0.92 cblock=0.33 done=70/100 released=0 escape=6 crit=13 noprog=84 freeze->16417",
+      "[greed_coop] livelock-AI t=16505 stall=218 score=0.74 freeze=0.67 cblock=0.33 done=70/100 released=0 escape=6 crit=15 noprog=85 freeze->16575",
+      "[greed_coop] livelock-AI t=16595 stall=308 score=0.73 freeze=0.92 cblock=0.00 done=70/100 released=0 escape=5 crit=13 noprog=86 freeze->16665",
+      "[greed_coop] livelock-AI t=16770 stall=483 score=0.74 freeze=0.67 cblock=0.33 done=70/100 released=0 escape=6 crit=15 noprog=87 freeze->16840",
+      "[greed_coop] livelock-AI t=16860 stall=573 score=0.74 freeze=0.67 cblock=0.33 done=70/100 released=0 escape=6 crit=15 noprog=88 freeze->16930",
+      "[greed_coop] serial-mode ON (watchdog) t=16900 done=70/100 carry=3 approach=0",
+      "[greed_coop] serial-dbg lead=Prowl pos=(2, 3) goal=(6, 3) path=8 stuck=0 since_unload=100 ttl=0 moved=Prowl on_pad=0 pad_who=None nxt_who=None st=(6, 4) st_who=Ratchet pads=[(5, 4), (6, 5), (6, 3)] dest=Shanghai carry=True n_carry=3 done=70/100",
+      "[greed_coop] serial tube-squat shove t=17000 who=[] done=70/100",
+      "[greed_coop] serial-mode OFF (progress) t=17014 done=71/100",
+      "[greed_coop] livelock-AI t=17163 stall=97 score=0.71 freeze=0.83 cblock=0.00 done=72/100 released=0 escape=5 crit=21 noprog=0 freeze->17233",
+      "[greed_coop] livelock-AI t=17253 stall=187 score=0.89 freeze=1.00 cblock=0.33 done=72/100 released=0 escape=5 crit=12 noprog=1 freeze->17323"
+    ],
+    "class_hint": "mid_plateau_no_sticky"
+  },
+  {
+    "id": "SYN_16620",
+    "done": 61,
+    "rem": 39,
+    "sim": 20756,
+    "wall": 240.02,
+    "validate_ok": true,
+    "validate_summary": "VALID ok (online)",
+    "on_tags": {
+      "stall": 6,
+      "watchdog": 3
+    },
+    "off_tags": {
+      "mid-pack-escalate": 11,
+      "progress": 1
+    },
+    "fuse_n": 3,
+    "fuse_lines": [
+      "[greed_coop] mid-pack-fuse t=5500 tag=mid-pack-escalate pack=168 futile=3 hits=1 sticky=0 ban=1600 done=51/100",
+      "[greed_coop] mid-pack-fuse t=13750 tag=mid-pack-escalate pack=168 futile=3 hits=1 sticky=0 ban=1600 done=61/100",
+      "[greed_coop] mid-pack-fuse t=18650 tag=mid-pack-escalate pack=168 futile=3 hits=2 sticky=1 ban=5000 done=61/100"
+    ],
+    "plateau": [
+      {
+        "t": 5500,
+        "pack": 168,
+        "hits": 1,
+        "sticky": 0,
+        "done": 51
+      },
+      {
+        "t": 13750,
+        "pack": 168,
+        "hits": 1,
+        "sticky": 0,
+        "done": 61
+      },
+      {
+        "t": 18650,
+        "pack": 168,
+        "hits": 2,
+        "sticky": 1,
+        "done": 61
+      }
+    ],
+    "sticky_n": 1,
+    "first_sticky_t": 18650,
+    "early_rim_n": 0,
+    "early_rim_lines": [],
+    "rotate_n": 0,
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=168 near_pad_deg2=99 n=13",
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=4 since_unload=750 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(13, 1) goal=(12, 3) path=5 stuck=19 since_unload=50 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=4 since_unload=550 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=11 since_unload=150 ttl=84 moved=None on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=4 since_unload=650 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=0 since_unload=450 ttl=95 moved=Ratchet on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=2 since_unload=172 ttl=2 moved=Ratchet on_pad=0 pad_who=None nxt_who=None st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=5 since_unload=672 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100"
+    ],
+    "event_tail": [
+      "[greed_coop] livelock-AI t=18300 stall=1057 score=0.70 freeze=0.85 cblock=0.00 done=61/100 released=0 escape=6 crit=21 noprog=70 freeze->18370",
+      "[greed_coop] serial tube-squat mid-hold t=18300 who=['Ratchet', 'Ironhide'] done=61/100",
+      "[greed_coop] serial tube-squat mid-hold t=18350 who=['Ratchet', 'Ironhide'] done=61/100",
+      "[greed_coop] livelock-AI t=18390 stall=1147 score=0.70 freeze=0.85 cblock=0.00 done=61/100 released=0 escape=6 crit=21 noprog=71 freeze->18460",
+      "[greed_coop] serial tube-squat mid-hold t=18400 who=['Ratchet', 'Ironhide'] done=61/100",
+      "[greed_coop] serial tube-squat mid-hold t=18450 who=['Ratchet', 'Ironhide'] done=61/100",
+      "[greed_coop] livelock-AI t=18480 stall=1237 score=0.70 freeze=0.85 cblock=0.00 done=61/100 released=0 escape=5 crit=9 noprog=72 freeze->18550",
+      "[greed_coop] serial-dbg lead=Sunstreaker pos=(14, 1) goal=(12, 3) path=4 stuck=5 since_unload=672 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=Ratchet st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=61/100",
+      "[greed_coop] serial tube-squat mid-hold t=18500 who=['Ratchet', 'Ironhide'] done=61/100",
+      "[greed_coop] serial tube-squat mid-hold t=18550 who=['Ratchet', 'Ironhide'] done=61/100",
+      "[greed_coop] livelock-AI t=18570 stall=1327 score=0.70 freeze=0.85 cblock=0.00 done=61/100 released=0 escape=6 crit=12 noprog=73 freeze->18640",
+      "[greed_coop] serial tube-squat mid-hold t=18600 who=['Ratchet', 'Ironhide'] done=61/100",
+      "[greed_coop] mid-pack-fuse t=18650 tag=mid-pack-escalate pack=168 futile=3 hits=2 sticky=1 ban=5000 done=61/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=18650 pack=168 since=822 cool=5000 done=61/100",
+      "[greed_coop] livelock-AI t=18888 stall=1645 score=0.71 freeze=0.85 cblock=0.00 done=61/100 released=0 escape=6 crit=16 noprog=75 freeze->18958",
+      "[greed_coop] livelock-AI t=19056 stall=1813 score=0.74 freeze=0.92 cblock=0.00 done=61/100 released=0 escape=5 crit=12 noprog=76 freeze->19126",
+      "[greed_coop] livelock-AI t=19200 stall=1957 score=0.71 freeze=0.77 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=77 freeze->19270",
+      "[greed_coop] livelock-AI t=19290 stall=2047 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=78 freeze->19360",
+      "[greed_coop] livelock-AI t=19434 stall=2191 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=79 freeze->19504",
+      "[greed_coop] livelock-AI t=19578 stall=2335 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=80 freeze->19648",
+      "[greed_coop] dense stall-recover t=19643 done=61/100 released=0 evacuate=14 pending=36",
+      "[greed_coop] livelock-AI t=19830 stall=187 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=82 freeze->19900",
+      "[greed_coop] livelock-AI t=19926 stall=283 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=83 freeze->19996",
+      "[greed_coop] livelock-AI t=20022 stall=379 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=84 freeze->20092",
+      "[greed_coop] livelock-AI t=20118 stall=475 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=85 freeze->20188",
+      "[greed_coop] livelock-AI t=20210 stall=567 score=0.73 freeze=0.77 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=86 freeze->20280",
+      "[greed_coop] livelock-AI t=20302 stall=659 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=87 freeze->20372",
+      "[greed_coop] livelock-AI t=20446 stall=803 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=88 freeze->20516",
+      "[greed_coop] livelock-AI t=20590 stall=947 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=89 freeze->20660",
+      "[greed_coop] livelock-AI t=20734 stall=1091 score=0.71 freeze=0.62 cblock=0.33 done=61/100 released=0 escape=4 crit=6 noprog=90 freeze->20804"
+    ],
+    "class_hint": "mid_plateau_sticky_ineffective"
+  },
+  {
+    "id": "SYN_14228",
+    "done": 99,
+    "rem": 1,
+    "sim": 22426,
+    "wall": 240.02,
+    "validate_ok": true,
+    "validate_summary": "VALID ok (online)",
+    "on_tags": {
+      "endgame": 2,
+      "stall": 3,
+      "watchdog": 4
+    },
+    "off_tags": {
+      "progress": 1,
+      "endgame-unstuck": 2,
+      "last-task-fallback": 8
+    },
+    "fuse_n": 0,
+    "fuse_lines": [],
+    "plateau": [],
+    "sticky_n": 0,
+    "first_sticky_t": null,
+    "early_rim_n": 0,
+    "early_rim_lines": [],
+    "rotate_n": 1,
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=149 near_pad_deg2=99 n=14",
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(10, 18) goal=(11, 16) path=7 stuck=0 since_unload=80 ttl=0 moved=Ironhide on_pad=0 pad_who=None nxt_who=Smokescreen st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(9, 18) goal=(11, 16) path=8 stuck=1 since_unload=580 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=None st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(10, 18) goal=(11, 16) path=7 stuck=0 since_unload=329 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=Smokescreen st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(10, 18) goal=(11, 16) path=7 stuck=0 since_unload=829 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=Smokescreen st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(8, 18) goal=(11, 16) path=9 stuck=2 since_unload=78 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=None st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(9, 18) goal=(11, 16) path=8 stuck=1 since_unload=578 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=None st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(10, 19) goal=(11, 16) path=6 stuck=113 since_unload=328 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(10, 19) goal=(11, 16) path=6 stuck=613 since_unload=828 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100"
+    ],
+    "event_tail": [
+      "[greed_coop] serial-mode ON (stall) t=18422 done=99/100 carry=1 approach=0",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(8, 18) goal=(11, 16) path=9 stuck=2 since_unload=78 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=None st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] dense stall-recover t=18846 done=99/100 released=0 evacuate=16 pending=0",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(9, 18) goal=(11, 16) path=8 stuck=1 since_unload=578 ttl=0 moved=Sideswipe on_pad=0 pad_who=None nxt_who=None st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] serial-mode OFF (last-task-fallback) t=19422 age=600 manh=3 ban=2500 done=99/100",
+      "[greed_coop] livelock-AI t=19460 stall=614 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=101 freeze->19530",
+      "[greed_coop] livelock-AI t=19563 stall=717 score=0.71 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=102 freeze->19633",
+      "[greed_coop] livelock-AI t=19659 stall=813 score=0.71 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=103 freeze->19729",
+      "[greed_coop] livelock-AI t=19753 stall=907 score=0.71 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=104 freeze->19823",
+      "[greed_coop] livelock-AI t=19986 stall=1140 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=105 freeze->20056",
+      "[greed_coop] livelock-AI t=20106 stall=1260 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=106 freeze->20176",
+      "[greed_coop] livelock-AI t=20196 stall=1350 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=107 freeze->20266",
+      "[greed_coop] livelock-AI t=20437 stall=1591 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=108 freeze->20507",
+      "[greed_coop] livelock-AI t=20586 stall=1740 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=6 noprog=109 freeze->20656",
+      "[greed_coop] serial-mode ON (watchdog) t=20672 done=99/100 carry=1 approach=0",
+      "[greed_coop] livelock-AI t=20704 stall=1858 score=0.70 freeze=0.64 cblock=1.00 done=99/100 released=0 escape=10 crit=14 noprog=110 freeze->20774",
+      "[greed_coop] livelock-AI t=20797 stall=1951 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=7 crit=13 noprog=111 freeze->20867",
+      "[greed_coop] livelock-AI t=20912 stall=2066 score=0.72 freeze=0.93 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=112 freeze->20982",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(10, 19) goal=(11, 16) path=6 stuck=113 since_unload=328 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] livelock-AI t=21002 stall=2156 score=0.75 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=113 freeze->21072",
+      "[greed_coop] livelock-AI t=21092 stall=2246 score=0.75 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=114 freeze->21162",
+      "[greed_coop] livelock-AI t=21182 stall=2336 score=0.75 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=115 freeze->21252",
+      "[greed_coop] dense stall-recover t=21246 done=99/100 released=0 evacuate=18 pending=0",
+      "[greed_coop] livelock-AI t=21306 stall=60 score=0.72 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=117 freeze->21376",
+      "[greed_coop] livelock-AI t=21396 stall=150 score=0.75 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=118 freeze->21466",
+      "[greed_coop] livelock-AI t=21486 stall=240 score=0.75 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=3 crit=6 noprog=119 freeze->21556",
+      "[greed_coop] serial-dbg lead=Sideswipe pos=(10, 19) goal=(11, 16) path=6 stuck=613 since_unload=828 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(12, 16) st_who=None pads=[(11, 16), (12, 17)] dest=Changsha carry=True n_carry=1 done=99/100",
+      "[greed_coop] livelock-AI t=21576 stall=330 score=0.75 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=120 freeze->21646",
+      "[greed_coop] livelock-AI t=21666 stall=420 score=0.75 freeze=1.00 cblock=0.00 done=99/100 released=0 escape=5 crit=5 noprog=121 freeze->21736",
+      "[greed_coop] serial-mode OFF (last-task-fallback) t=21672 age=600 manh=4 ban=2500 done=99/100"
+    ],
+    "class_hint": "late_endgame_wall"
+  },
+  {
+    "id": "SYN_15448",
+    "done": 50,
+    "rem": 50,
+    "sim": 18713,
+    "wall": 240.01,
+    "validate_ok": true,
+    "validate_summary": "VALID ok (online)",
+    "on_tags": {
+      "stall": 6,
+      "watchdog": 4
+    },
+    "off_tags": {
+      "mid-pack-escalate": 10
+    },
+    "fuse_n": 2,
+    "fuse_lines": [
+      "[greed_coop] mid-pack-fuse t=4750 tag=mid-pack-escalate pack=144 futile=3 hits=1 sticky=0 ban=1600 done=19/100",
+      "[greed_coop] mid-pack-fuse t=16150 tag=mid-pack-escalate pack=144 futile=3 hits=1 sticky=0 ban=1600 done=50/100"
+    ],
+    "plateau": [
+      {
+        "t": 4750,
+        "pack": 144,
+        "hits": 1,
+        "sticky": 0,
+        "done": 19
+      },
+      {
+        "t": 16150,
+        "pack": 144,
+        "hits": 1,
+        "sticky": 0,
+        "done": 50
+      }
+    ],
+    "sticky_n": 0,
+    "first_sticky_t": null,
+    "early_rim_n": 0,
+    "early_rim_lines": [],
+    "rotate_n": 18,
+    "dense_line": "[greed_coop] livelock_mode=off unlock_gated=1 dense_maze=1 pack=144 near_pad_deg2=103 n=8",
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Optimus pos=(11, 1) goal=(9, 3) path=4 stuck=1 since_unload=649 ttl=48 moved=Optimus on_pad=0 pad_who=None nxt_who=Sideswipe st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=41/100",
+      "[greed_coop] serial-dbg lead=Megatron pos=(14, 1) goal=(9, 3) path=7 stuck=3 since_unload=271 ttl=0 moved=Optimus on_pad=0 pad_who=None nxt_who=Optimus st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(12, 1) goal=(9, 3) path=5 stuck=39 since_unload=771 ttl=96 moved=Jazz on_pad=0 pad_who=None nxt_who=Jazz st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial-dbg lead=Megatron pos=(14, 1) goal=(9, 3) path=7 stuck=77 since_unload=390 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Optimus st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(13, 1) goal=(9, 3) path=6 stuck=6 since_unload=171 ttl=1 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial-dbg lead=Megatron pos=(14, 1) goal=(9, 3) path=7 stuck=5 since_unload=671 ttl=0 moved=Megatron on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(13, 1) goal=(9, 3) path=6 stuck=86 since_unload=250 ttl=1 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(12, 1) goal=(9, 3) path=5 stuck=19 since_unload=750 ttl=96 moved=Jazz on_pad=0 pad_who=None nxt_who=Jazz st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100"
+    ],
+    "event_tail": [
+      "[greed_coop] serial tube-squat mid-hold t=15850 who=[] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=15900 who=[] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=15950 who=[] done=50/100",
+      "[greed_coop] serial-dbg lead=Megatron pos=(14, 1) goal=(9, 3) path=7 stuck=5 since_unload=671 ttl=0 moved=Megatron on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=16000 who=[] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=16050 who=[] done=50/100",
+      "[greed_coop] serial-lead rotate t=16080 lead=Optimus since_unload=751 done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=16100 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] mid-pack-fuse t=16150 tag=mid-pack-escalate pack=144 futile=3 hits=1 sticky=0 ban=1600 done=50/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=16150 pack=144 since=821 cool=1600 done=50/100",
+      "[greed_coop] serial-mode ON (watchdog) t=17750 done=50/100 carry=3 approach=0",
+      "[greed_coop] serial tube-squat shove t=17850 who=['Jazz'] done=50/100",
+      "[greed_coop] serial tube-squat shove t=17900 who=['Jazz'] done=50/100",
+      "[greed_coop] serial tube-squat shove t=17950 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(13, 1) goal=(9, 3) path=6 stuck=86 since_unload=250 ttl=1 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial tube-squat shove t=18000 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial-lead rotate t=18000 lead=Smokescreen since_unload=250 done=50/100",
+      "[greed_coop] serial tube-squat shove t=18050 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial tube-squat shove t=18100 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18150 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18200 who=[] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18250 who=[] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18300 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18350 who=[] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18400 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18450 who=[] done=50/100",
+      "[greed_coop] serial-lead rotate t=18480 lead=Optimus since_unload=730 done=50/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(12, 1) goal=(9, 3) path=5 stuck=19 since_unload=750 ttl=96 moved=Jazz on_pad=0 pad_who=None nxt_who=Jazz st=(9, 4) st_who=None pads=[(9, 3)] dest=Chengdu carry=True n_carry=3 done=50/100",
+      "[greed_coop] serial tube-squat mid-hold t=18500 who=['Jazz', 'Sideswipe'] done=50/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=18550 pack=144 since=800 cool=400 done=50/100"
+    ],
+    "class_hint": "mid_plateau_no_sticky"
+  }
+]

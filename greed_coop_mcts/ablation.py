@@ -18,14 +18,13 @@ from greed_coop_mcts.solve import solve
 ABLATION_DIR = RESULTS / "ablation"
 
 # Leave-one-out + dual-AI-off. "full" is the reference.
-# Baseline = production (CGPN/TERN opt-in). Experimental variants enable them.
+# Baseline = production (CGPN opt-in). Experimental variants enable them.
 _BASE = {
     "use_rule_net": True,
     "use_stage_net": True,
     "use_pgcp": True,
     "use_pgfa": True,
     "use_cgpn": False,  # ASDCR opt-in (ablation / research)
-    "use_tern": False,
 }
 VARIANTS: Dict[str, Dict[str, bool]] = {
     "full": dict(_BASE),
@@ -117,8 +116,8 @@ def _write_summary(rows: List[Dict[str, Any]], slots: List[int]) -> Path:
         "",
         "Protocol: leave-one-component-out under `policy=rrsc`.",
         "",
-        "| Variant | Stage | CGPN | TERN | PGCP | PGFA | full100 | avg done | avg sim(full) | avg wall | VALID |",
-        "|---------|-------|------|------|------|------|---------|----------|---------------|----------|-------|",
+        "| Variant | Stage | CGPN | PGCP | PGFA | full100 | avg done | avg sim(full) | avg wall | VALID |",
+        "|---------|-------|------|------|------|---------|----------|---------------|----------|-------|",
     ]
     for vname in VARIANTS:
         rs = by_var.get(vname, [])
@@ -145,7 +144,6 @@ def _write_summary(rows: List[Dict[str, Any]], slots: List[int]) -> Path:
             f"| `{vname}` "
             f"| {'Y' if f.get('use_stage_net') else '—'}"
             f"| {'Y' if f.get('use_cgpn') else '—'}"
-            f"| {'Y' if f.get('use_tern') else '—'}"
             f"| {'Y' if f.get('use_pgcp') else '—'}"
             f"| {'Y' if f.get('use_pgfa') else '—'}"
             f"| {full100}/{n}"

@@ -1,0 +1,92 @@
+{
+  "n_rows": 10000,
+  "table": [
+    {
+      "variant": "ai_assign",
+      "regime": "ALL",
+      "n": 10000,
+      "full100": "9986/10000",
+      "VALID": "10000/10000",
+      "avg_done": 99.98,
+      "avg_sim_full": 1728.5,
+      "avg_wall_full": 13.15,
+      "n_fail": 14
+    },
+    {
+      "variant": "ai_assign",
+      "regime": "easy",
+      "n": 3333,
+      "full100": "3333/3333",
+      "VALID": "3333/3333",
+      "avg_done": 100.0,
+      "avg_sim_full": 790.2,
+      "avg_wall_full": 11.02,
+      "n_fail": 0
+    },
+    {
+      "variant": "ai_assign",
+      "regime": "mid",
+      "n": 3334,
+      "full100": "3334/3334",
+      "VALID": "3334/3334",
+      "avg_done": 100.0,
+      "avg_sim_full": 1597.0,
+      "avg_wall_full": 9.72,
+      "n_fail": 0
+    },
+    {
+      "variant": "ai_assign",
+      "regime": "hard",
+      "n": 3333,
+      "full100": "3319/3333",
+      "VALID": "3333/3333",
+      "avg_done": 99.939,
+      "avg_sim_full": 2802.9,
+      "avg_wall_full": 18.75,
+      "n_fail": 14
+    }
+  ],
+  "vs_old_full": {
+    "all": {
+      "n": 9980,
+      "avg_sim_old_full": 1846.4,
+      "avg_sim_ai": 1727.0,
+      "avg_dsim": 119.5,
+      "pct_dsim": 6.47,
+      "ai_wins": 7134,
+      "old_wins": 2823,
+      "note": "old=facn_serial full (StageNet ON); ai=production (StageNet OFF+assign)"
+    },
+    "easy": {
+      "n": 3333,
+      "avg_sim_old_full": 847.5,
+      "avg_sim_ai": 790.2,
+      "avg_dsim": 57.3,
+      "pct_dsim": 6.76,
+      "ai_wins": 2164,
+      "old_wins": 1159,
+      "note": "old=facn_serial full (StageNet ON); ai=production (StageNet OFF+assign)"
+    },
+    "mid": {
+      "n": 3333,
+      "avg_sim_old_full": 1700.2,
+      "avg_sim_ai": 1597.0,
+      "avg_dsim": 103.3,
+      "pct_dsim": 6.07,
+      "ai_wins": 2654,
+      "old_wins": 671,
+      "note": "old=facn_serial full (StageNet ON); ai=production (StageNet OFF+assign)"
+    },
+    "hard": {
+      "n": 3314,
+      "avg_sim_old_full": 2998.2,
+      "avg_sim_ai": 2799.8,
+      "avg_dsim": 198.3,
+      "pct_dsim": 6.61,
+      "ai_wins": 2316,
+      "old_wins": 993,
+      "note": "old=facn_serial full (StageNet ON); ai=production (StageNet OFF+assign)"
+    }
+  },
+  "jsonl": "D:\\compitition\\MioVerse\\final_version\\greed_coop_mcts\\results\\ablation\\task_assign_syn10k.jsonl"
+}

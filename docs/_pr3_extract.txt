@@ -1,0 +1,205 @@
+University of Macau
+Institute of Artificial Intelligence and Brain Science
+CISC7298 Project Report
+Progress Report 3
+1st Semester 2026/2027
+Name: Zeng Kaibo
+Student ID: MC566823
+Title and Abstract:
+Title: RRSC / Meeting-RH for Lifelong Warehouse MAPD: Serial Recovery, FACN-K, and SH01–40 Retest
+Abstract. Progress Reports 1–2 established lifelong warehouse MAPD under shared validation and replaced hierarchical M0–ECBS escalation with Meeting-RH (StageNet, FACN, corridor protocols). This Progress Report 3 updates the shipped stack to RRSC + FACN-K + legal serial recovery, and reports difficulty-stratified evidence on SYN 10k (equal easy / mid / hard quotas). RRSC+FACN-K reaches 100% full100 on easy and medium, and 3317/3333 on hard (overall 9984/10000; avg_sim 1844.7, avg_wall 14.4 s). Official SH01–40 remains 40/40 VALID (avg_wall 13.0 s; ≈−6.3 s/map vs historical noFACN). Classical PIBT/M0/PP/ECBS/Hier contrasts stay on SH01–20 because a full 10k re-run of ECBS/Hier is wall-clock prohibitive; there the stack keeps 20/20 VALID at 15.4 s wall versus hundreds–thousands of seconds.
+Introduction (with OR w/o Related Work/Literature Review):
+Report 1 established lifelong warehouse MAPD under FIFO stations and shared validation, and showed hierarchical M0–ECBS can match always-on ECBS on completion while lowering makespan. Report 2 introduced Meeting-RH: sparse meetings negotiate stage pose and short commits; ticks follow contracts; StageNet/FACN and corridor protocols handle pose, concurrency, and deadlocks. Report 2 also froze a SH01–20 headline of about 1708 ticks / ~28 s wall with 20/20 VALID full completion against PIBT, M0, PP, ECBS, and Hier.
+Goals of this report. (1) Document method updates since Report 2 (RRSC, FACN-K, serial recovery, modularization). (2) Report reproducible SYN 10k metrics stratified by easy / medium / hard. (3) Keep official SH01–40 and classical SH01–20 contrasts (including an honest SH17 footnote). (4) Restate ablations and list what the final report will add—including stratified baseline samples on 10k where wall-clock allows.
+Related work (brief). We still position the stack between windowed search (RHCR/ECBS) and reactive methods (PIBT): small gated imitation modules for pose and how-many-busy, plus auditable geometry-gated rules—not a large end-to-end policy. Serial recovery is a dense-map contingency, not a completeness claim relative to CBS.
+Methodology:
+Method update (relative to Report 2). The core dual-timescale idea is unchanged, but the shipped stack is clarified and extended: RRSC is the default runtime policy; meetings remain Meeting-RH; FACN’s default checkpoint is absolute-K facn_k_v1 (legacy Δ-head facn_v2 is fallback only); and when parallel progress stalls on dense / high-pack maps, a serial lead-drain mode issues only legal one-step desires through the same apply/validate path (no teleport). The codebase was also modularized (solve orchestration, mapd_shell, serial_geometry, recovery) without changing the intended planner semantics.
+Dual timescales (recap). Meetings every H=12 ticks (or on stall / no-progress) select stages and priorities, apply contested-destination and pad-egress rewrites, then run priority-ordered space-time BFS inside W∈{16,28} and issue StageContracts (TTL=16). Between meetings, RRSC ticks follow commits with gap yielding; PGFA helps one focal agent when mutual yielding stalls progress.
+Learning modules. StageNet (MLP 8→64→64; ckpt stage_selector_v1) scores FINAL / APPROACH / CLEAR and a priority; ASA may fall back to a teacher from (n, near_pad_deg2). FACN maps 22-D static/dynamic features to an absolute concurrency class K (preferred) or a legacy Δ∈{−2,…,+4}; AFA clips harmful updates using geometry. FACN never chooses which agent is busy—only how many may claim work. RuleNet / CGPN / Transformer remain off in the default SH evaluation.
+Evaluation protocol. Metrics: done / VALID / sim / wall under PYTHONHASHSEED=0, GREED_SKIP_TRAJ=1, CPU, per-map subprocesses. Primary stress suite: SYN 10k maps with equal generator quotas easy / mid / hard (3333 / 3334 / 3333). Official SH01–40 is the course-map retest; classical PIBT/M0/PP/ECBS/Hier numbers remain SH01–20 from Reports 1–2 (those solvers were not re-run on all 10k maps—ECBS/Hier wall-clock is prohibitive at that scale). Ablations of StageNet / PGCP / PGFA are the Report-2 leave-one-out campaign; FACN contrasts use historical noFACN on SH01–40.
+Experimental Results:
+Settings. Table I lists the current RRSC / Meeting-RH settings used for the SYN 10k and SH01–40 retests in this report.
+Table I. Key implementation settings (RRSC / Meeting-RH, this report).
+Module
+Key settings
+Purpose
+Policy
+RRSC default; Meeting-RH H=12; W in {16,28}; TTL=16
+Road-rights → stage → greedy ticks + sparse meetings
+Planning
+Priority space-time BFS inside W; serial 1-step drain if stalled
+Short commits; legality-preserving dense recovery
+StageNet + ASA
+MLP 8→64→64; ckpt stage_selector_v1; ASA by (n, near)
+Stage pose and priority
+FACN + TBC/AFA
+22-D → absolute K (facn_k_v1); AFA geometry clip
+How many agents may stay busy
+Protocols
+Contested-dest, egress/FG-CEBI/E4, pulse, PGFA, DLO, region admit
+Geometry-gated corridor repair
+Evaluation
+SYN 10k easy/mid/hard; SH01–40; SH01–20 baselines; seed=0; CPU
+Tiered stress + official + classical contrast
+Primary comparison by difficulty (Table II). We break the SYN 10k suite into the generator regimes easy / medium(mid) / hard and report the same metrics used in Reports 1–2 (maps, full100, VALID, avg done, avg sim, avg wall). avg_sim / avg_wall are means over full100∧VALID maps only. RRSC+FACN-K reaches 100% full completion on easy and medium; on hard it reaches 3317/3333 full100 (99.5%) with 3331/3333 VALID—the 16 non-OK maps are all hard (14 VALID_INCOMPLETE, 1 INVALID, 1 ERROR). Makespan and wall grow with difficulty as expected (easy sim 847.5 / wall 12.2s → hard sim 2991.1 / wall 19.2s). Overall 10k: 9984/10000 full100, avg_sim 1844.7, avg_wall 14.4s.
+Table II. SYN 10k by generator regime (easy / medium / hard). avg_sim and avg_wall are means over full100∧VALID maps only.
+Regime
+Method
+maps
+full 100
+VALID
+avg done
+avg sim
+avg wall (s)
+easy
+RRSC+FACN-K
+3333
+3333/3333
+3333/3333
+100.0
+847.5
+12.2
+medium (mid)
+RRSC+FACN-K
+3334
+3334/3334
+3334/3334
+100.0
+1701.0
+11.7
+hard
+RRSC+FACN-K
+3333
+3317/3333
+3331/3333
+99.8
+2991.1
+19.2
+ALL
+RRSC+FACN-K
+10000
+9984/10000
+9998/10000
+99.9
+1844.7
+14.4
+Classical search baselines (Table II-B, SH01–20 only). PIBT/M0/PP/ECBS/Hier and the Report-2 Meeting-RH freeze are still compared on the 20 official SH maps, because a full 10k campaign for ECBS/Hier is not available. On this 20-map contrast, RRSC+FACN-K (SH01–20 slice) keeps 20/20 VALID full completion at avg_wall 15.4s versus ECBS 543s and Hier 1032s; avg_sim 2404 is inflated by SH17 (11739 / 80.1s; ex-SH17 ≈1913 / 12.0s). PIBT/M0/PP still fail many maps; their low sim values are not successes.
+Table II-B. Classical baselines on SH01–20 (not a 10k run). † incomplete-map sim not comparable. * SH17 = 11739 / 80.1 s; ex-SH17 ≈ 1913 / 12.0 s.
+Method
+maps
+full 100
+VALID
+avg done
+avg sim
+avg wall (s)
+PIBT
+20
+8/20
+20/20
+63.9
+62811
+40.5
+M0
+20
+4/20
+20/20
+44.6
+942†
+1478.5
+PP
+20
+1/20
+7/20
+32.4
+848†
+1716.1
+ECBS
+20
+20/20
+20/20
+100.0
+7364
+542.7
+Hier (Report 1)
+20
+20/20
+20/20
+100.0
+4018
+1032.1
+Meeting-RH (Report 2)
+20
+20/20
+20/20
+100.0
+1708
+~28
+RRSC+FACN-K (SH01–20)*
+20
+20/20
+20/20
+100.0
+2404
+15.4
+SH01–40 retest and FACN contrast (Table III). On official SH maps the current stack reaches 40/40 VALID full completion with avg_sim 1786 and avg_wall 13.0 s. Versus historical noFACN, average wall improves by about 6.3 s/map while sim is mixed (20 better / 20 worse; Δsim dominated by SH17). Same-machine FACN/serial leave-one-out (Table IIIb; facn_serial_ablation.jsonl): SYN seed-0 n=30/tier all variants 90/90; FACN cuts SYN-easy avg_sim 1140→883 (−22.5%); paired SH excl. SH17 no_facn Δsim +78.9 (21 worse / 7 better). Serial is the SH17 completion lever (with serial done 98–99; without stuck at 80). Report-2 pose/protocol ablations still hold: without StageNet, SH10/SH17 drop to done 60/32; without PGCP, SH10/11/12/17 lose completion; without PGFA, SH17 can fall to done 20.
+Table III. SH01–40 retest / FACN contrast and Report-2 ablation highlights.
+Setting
+Scope
+Key metric
+Notes
+RRSC+FACN-K (ours)
+SH01–40
+40/40; sim 1786; wall 13.0s
+current retest
+noFACN (historical)
+SH01–40
+sim 1517; wall 19.3s
+wall −6.3s for ours
+Full vs noFACN sim
+SH01–40
+20 better / 20 worse
+SH17 dominates Δsim
+no StageNet (R2)
+SH10 / SH17
+done 60 / 32
+hard-map pose collapse
+no PGCP (R2)
+SH10/11/12/17
+lose full completion
+corridor tools matter
+no PGFA (R2)
+SH17
+done 20
+mutual-yield failure
+Table IIIb. Same-machine FACN-K / serial leave-one-out (SH01–40 + SYN n=30/tier).
+variant
+SH full100
+SH avg_sim (excl. incomplete)
+SYN easy sim
+SYN full100
+full
+39/40
+1531
+883
+90/90
+no_facn
+39/40
+1610
+1140
+90/90
+no_serial
+39/40
+1570
+859
+90/90
+no_facn_no_serial
+38/40
+1659
+1119
+90/90
+SH17 note (solo re-check)
+with serial done 98–99; without serial stuck at 80; SH39 fails only under no_facn_no_serial
+
+Discussion. Report 3’s main scaling evidence is the SYN 10k easy/medium/hard breakdown: completion stays near-perfect through medium and remains high on hard, while sim/wall track regime difficulty. SH01–20/40 keep continuity with Reports 1–2 against classical search baselines and noFACN. The residual risk is concentrated on hard SYN maps and SH17-class serial recovery. The method remains incomplete relative to CBS, but is a practical Pareto point inside VALID ∧ high full-completion on both official and synthetic stress suites.
+Conclusion:
+Progress Report 3 updates the project method to RRSC / Meeting-RH (StageNet + FACN-K + protocols + serial recovery) and reports difficulty-stratified SYN 10k results: easy and medium at 100% full100; hard at 3317/3333 full100 with overall 9984/10000, avg_sim 1844.7, avg_wall 14.4s. Official SH01–40 remains 40/40 VALID with wall ≈13.0s (−6.3s/map vs noFACN). SH01–20 classical baselines still favor the stack on wall versus ECBS/Hier. Limitations: incomplete vs CBS; hard-regime residuals and SH17 serial cost; FACN held-out generalization; protocol maintenance; no full 10k re-run of ECBS/Hier. Final report plan: (i) stratified baseline sample on 10k tiers for PIBT/M0 where wall-clock allows; (ii) figures; (iii) full ablation appendix; (iv) threats-to-validity; (v) unified narrative.

@@ -1,8 +1,4 @@
-"""Hierarchical coordination: EscalateNet (upper) + WaveNet hooks.
-
-TrafficNet-lite / neural edge shaping is kept as unused library code only;
-the main ECBS pipeline does not call it.
-"""
+"""Hierarchical coordination: EscalateNet (upper) + WaveNet hooks."""
 from __future__ import annotations
 
 from .escalate import (

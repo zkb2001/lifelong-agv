@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-12-08T10:02:50.048162+00:00",
+  "syn10k": "stagenet_ablation_syn10k.jsonl",
+  "sh40": "stagenet_ablation_sh40.jsonl",
+  "sh17": {
+    "full_done": 100,
+    "no_stagenet_done": 99,
+    "no_stagenet_sim": 80000
+  },
+  "syn10k_full100": {
+    "full": "9989/10000",
+    "no_stagenet": "9985/10000"
+  },
+  "sh40_full100": {
+    "full": "40/40",
+    "no_stagenet": "39/40"
+  }
+}
