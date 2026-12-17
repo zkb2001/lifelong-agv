@@ -1,0 +1,5 @@
+{"idx": 13541, "err": null, "urgent_timeout_rate": 0.083333, "urgent_avg_overtime": 15.0, "sim": 1960, "valid": true, "full100": true, "done": 100, "total": 100, "wall": 9.82, "n_steps": 101, "keep": true, "to_rel": 0.0}
+{"idx": 14613, "err": null, "urgent_timeout_rate": 0.166667, "urgent_avg_overtime": 53.0, "sim": 2826, "valid": true, "full100": true, "done": 100, "total": 100, "wall": 13.86, "n_steps": 102, "keep": false, "to_rel": 0.0}
+{"idx": 18665, "err": null, "urgent_timeout_rate": 0.083333, "urgent_avg_overtime": 16.0, "sim": 1925, "valid": true, "full100": true, "done": 100, "total": 100, "wall": 11.48, "n_steps": 101, "keep": true, "to_rel": 0.0}
+{"idx": 19426, "err": null, "urgent_timeout_rate": 0.25, "urgent_avg_overtime": 90.667, "sim": 3889, "valid": true, "full100": true, "done": 100, "total": 100, "wall": 22.36, "n_steps": 101, "keep": false, "to_rel": 0.0}
+{"idx": 19431, "err": null, "urgent_timeout_rate": 0.416667, "urgent_avg_overtime": 150.0, "sim": 3597, "valid": true, "full100": true, "done": 100, "total": 100, "wall": 19.54, "n_steps": 102, "keep": false, "to_rel": -0.666668}

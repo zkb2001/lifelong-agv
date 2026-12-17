@@ -1,0 +1,40 @@
+{
+  "mode": "concurrency_ladder",
+  "baseline_k": 3,
+  "ks": [
+    4
+  ],
+  "best_tag": "ff_freeze_cap4",
+  "best_to_rel": 0.1,
+  "best_sim_rel": 0.060583,
+  "best_pack_k_cap": 4,
+  "best_fleet": "greed_coop_mcts\\results\\fleet_facn_ppo\\fleet_ppo_cap4_best.pt",
+  "best_facn": "greed_coop_mcts\\results\\fleet_facn_ppo\\facn_ppo_cap4_best.pt",
+  "ladder": [
+    {
+      "tag": "base_nat",
+      "pack_k_cap": null,
+      "to_rel": -0.2,
+      "sim_rel": -0.034843
+    },
+    {
+      "tag": "ff_freeze_cap4",
+      "pack_k_cap": 4,
+      "phase": "freeze",
+      "to_rel": 0.1,
+      "sim_rel": 0.060583
+    },
+    {
+      "tag": "ff_ppo_cap4",
+      "pack_k_cap": 4,
+      "phase": "ppo",
+      "to_rel": 0.1,
+      "sim_rel": 0.037977,
+      "fleet": "D:\\compitition\\MioVerse\\final_version_ai\\greed_coop_mcts\\results\\fleet_facn_ppo\\fleet_ppo_cap4_best.pt",
+      "facn": "D:\\compitition\\MioVerse\\final_version_ai\\greed_coop_mcts\\results\\fleet_facn_ppo\\facn_ppo_cap4_best.pt",
+      "freeze_to_rel": 0.1,
+      "beat_freeze": false,
+      "beat_baseline": true
+    }
+  ]
+}

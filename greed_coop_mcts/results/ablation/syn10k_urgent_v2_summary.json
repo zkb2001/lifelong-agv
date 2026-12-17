@@ -1,0 +1,72 @@
+{
+  "n_rows": 10000,
+  "ckpt": "D:\\compitition\\MioVerse\\final_version\\greed_coop_mcts\\checkpoints\\facn_k_v1_2.pt",
+  "jsonl": "greed_coop_mcts\\results\\ablation\\syn10k_urgent_v2.jsonl",
+  "sla_def": "deadline=release_t(0)+remaining_time; timeout if finish>deadline or unfinished",
+  "table": {
+    "easy": {
+      "maps": 3333,
+      "full100": "3333/3333",
+      "full100_n": 3333,
+      "VALID": "3333/3333",
+      "avg_sim_full": 823.0,
+      "avg_wall_full": 16.46,
+      "n_urgent": 39996,
+      "n_urgent_timeout": 817,
+      "urgent_timeout_rate": 0.020427,
+      "urgent_timeout_rate_map_mean": 0.020427,
+      "urgent_avg_overtime": 196.853,
+      "urgent_sum_overtime": 160829,
+      "urgent_avg_overtime_map_mean": 151.173,
+      "err": 0
+    },
+    "mid": {
+      "maps": 3334,
+      "full100": "3334/3334",
+      "full100_n": 3334,
+      "VALID": "3334/3334",
+      "avg_sim_full": 1687.5,
+      "avg_wall_full": 17.87,
+      "n_urgent": 40008,
+      "n_urgent_timeout": 2486,
+      "urgent_timeout_rate": 0.062138,
+      "urgent_timeout_rate_map_mean": 0.062138,
+      "urgent_avg_overtime": 63.418,
+      "urgent_sum_overtime": 157656,
+      "urgent_avg_overtime_map_mean": 51.743,
+      "err": 0
+    },
+    "hard": {
+      "maps": 3333,
+      "full100": "3309/3333",
+      "full100_n": 3309,
+      "VALID": "3333/3333",
+      "avg_sim_full": 2894.4,
+      "avg_wall_full": 27.32,
+      "n_urgent": 39996,
+      "n_urgent_timeout": 7718,
+      "urgent_timeout_rate": 0.192969,
+      "urgent_timeout_rate_map_mean": 0.192969,
+      "urgent_avg_overtime": 130.84,
+      "urgent_sum_overtime": 1009825,
+      "urgent_avg_overtime_map_mean": 107.066,
+      "err": 0
+    },
+    "ALL": {
+      "maps": 10000,
+      "full100": "9976/10000",
+      "full100_n": 9976,
+      "VALID": "10000/10000",
+      "avg_sim_full": 1799.0,
+      "avg_wall_full": 20.53,
+      "n_urgent": 120000,
+      "n_urgent_timeout": 11021,
+      "urgent_timeout_rate": 0.091842,
+      "urgent_timeout_rate_map_mean": 0.091842,
+      "urgent_avg_overtime": 120.525,
+      "urgent_sum_overtime": 1328310,
+      "urgent_avg_overtime_map_mean": 93.113,
+      "err": 0
+    }
+  }
+}

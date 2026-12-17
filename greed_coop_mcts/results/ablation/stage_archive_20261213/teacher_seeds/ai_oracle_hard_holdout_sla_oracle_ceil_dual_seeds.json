@@ -1,0 +1,25 @@
+{
+  "source_bench": "ai_oracle_hard_holdout_sla_oracle_ceil.json",
+  "note": "Paired full100 dual wins vs final_version syn10k_urgent.jsonl \u2014 for future per-stage teacher/BC",
+  "dual10_idxs": [
+    12074,
+    13629,
+    14168,
+    17253
+  ],
+  "dual20_idxs": [
+    12074,
+    13629,
+    17253
+  ],
+  "any_timeout_improve_idxs": [
+    12074,
+    13629,
+    14168,
+    17253
+  ],
+  "n_dual10": 4,
+  "n_dual20": 3,
+  "timeout_rel_drop": 0.023474,
+  "sim_rel_drop": -0.052997
+}

@@ -1,0 +1,14 @@
+{
+  "finished": 10000,
+  "ok": 9999,
+  "valid_incomplete": 1,
+  "invalid": 0,
+  "error": 0,
+  "vi_ids": [
+    "SYN_19790"
+  ],
+  "stopped_at_vi_quota": false,
+  "wall_timeout": 700.0,
+  "max_sim_time": 80000,
+  "jsonl": "D:\\compitition\\MioVerse\\final_version\\greed_coop_mcts\\results\\vi_hunt_stop10_v11.jsonl"
+}

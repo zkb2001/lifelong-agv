@@ -1,0 +1,472 @@
+[
+  {
+    "idx": 12834,
+    "expected_d_to": 0.25,
+    "greedy": {
+      "idx": 12834,
+      "explore": false,
+      "trial": 0,
+      "to": 0.416667,
+      "nto": 5,
+      "sim": 3716,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 100,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 5,
+          "mean_ot": 58.0
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": [
+        {
+          "tid": "Ox-3",
+          "timeout": true,
+          "finish_t": 142,
+          "deadline": 123,
+          "overtime": 19,
+          "frac": 0.038,
+          "unfinished": false
+        },
+        {
+          "tid": "Ox-12",
+          "timeout": true,
+          "finish_t": 315,
+          "deadline": 211,
+          "overtime": 104,
+          "frac": 0.085,
+          "unfinished": false
+        },
+        {
+          "tid": "Rabbit-13",
+          "timeout": true,
+          "finish_t": 407,
+          "deadline": 393,
+          "overtime": 14,
+          "frac": 0.11,
+          "unfinished": false
+        },
+        {
+          "tid": "Ox-18",
+          "timeout": true,
+          "finish_t": 363,
+          "deadline": 329,
+          "overtime": 34,
+          "frac": 0.098,
+          "unfinished": false
+        },
+        {
+          "tid": "Ox-19",
+          "timeout": true,
+          "finish_t": 491,
+          "deadline": 372,
+          "overtime": 119,
+          "frac": 0.132,
+          "unfinished": false
+        }
+      ]
+    },
+    "explore": {
+      "idx": 12834,
+      "explore": true,
+      "trial": 18,
+      "to": 0.25,
+      "nto": 3,
+      "sim": 3455,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 100,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 3,
+          "mean_ot": 77.3
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": [
+        {
+          "tid": "Ox-12",
+          "timeout": true,
+          "finish_t": 294,
+          "deadline": 211,
+          "overtime": 83,
+          "frac": 0.085,
+          "unfinished": false
+        },
+        {
+          "tid": "Ox-18",
+          "timeout": true,
+          "finish_t": 375,
+          "deadline": 329,
+          "overtime": 46,
+          "frac": 0.109,
+          "unfinished": false
+        },
+        {
+          "tid": "Ox-19",
+          "timeout": true,
+          "finish_t": 475,
+          "deadline": 372,
+          "overtime": 103,
+          "frac": 0.137,
+          "unfinished": false
+        }
+      ]
+    }
+  },
+  {
+    "idx": 19211,
+    "expected_d_to": 0.25,
+    "greedy": {
+      "idx": 19211,
+      "explore": false,
+      "trial": 0,
+      "to": 0.5,
+      "nto": 6,
+      "sim": 2976,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 100,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 6,
+          "mean_ot": 39.5
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": [
+        {
+          "tid": "Rabbit-10",
+          "timeout": true,
+          "finish_t": 215,
+          "deadline": 208,
+          "overtime": 7,
+          "frac": 0.072,
+          "unfinished": false
+        },
+        {
+          "tid": "Rabbit-12",
+          "timeout": true,
+          "finish_t": 397,
+          "deadline": 372,
+          "overtime": 25,
+          "frac": 0.133,
+          "unfinished": false
+        },
+        {
+          "tid": "Monkey-16",
+          "timeout": true,
+          "finish_t": 435,
+          "deadline": 374,
+          "overtime": 61,
+          "frac": 0.146,
+          "unfinished": false
+        },
+        {
+          "tid": "Dragon-13",
+          "timeout": true,
+          "finish_t": 275,
+          "deadline": 218,
+          "overtime": 57,
+          "frac": 0.092,
+          "unfinished": false
+        },
+        {
+          "tid": "Tiger-15",
+          "timeout": true,
+          "finish_t": 245,
+          "deadline": 243,
+          "overtime": 2,
+          "frac": 0.082,
+          "unfinished": false
+        },
+        {
+          "tid": "Ox-14",
+          "timeout": true,
+          "finish_t": 477,
+          "deadline": 392,
+          "overtime": 85,
+          "frac": 0.16,
+          "unfinished": false
+        }
+      ]
+    },
+    "explore": {
+      "idx": 19211,
+      "explore": true,
+      "trial": 4,
+      "to": 0.25,
+      "nto": 3,
+      "sim": 2916,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 102,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 3,
+          "mean_ot": 26.3
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": [
+        {
+          "tid": "Rabbit-10",
+          "timeout": true,
+          "finish_t": 217,
+          "deadline": 208,
+          "overtime": 9,
+          "frac": 0.074,
+          "unfinished": false
+        },
+        {
+          "tid": "Dragon-13",
+          "timeout": true,
+          "finish_t": 285,
+          "deadline": 218,
+          "overtime": 67,
+          "frac": 0.098,
+          "unfinished": false
+        },
+        {
+          "tid": "Tiger-15",
+          "timeout": true,
+          "finish_t": 246,
+          "deadline": 243,
+          "overtime": 3,
+          "frac": 0.084,
+          "unfinished": false
+        }
+      ]
+    }
+  },
+  {
+    "idx": 12074,
+    "expected_d_to": 0.166667,
+    "greedy": {
+      "idx": 12074,
+      "explore": false,
+      "trial": 0,
+      "to": 0.166667,
+      "nto": 2,
+      "sim": 1709,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 102,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 2,
+          "mean_ot": 46.0
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": [
+        {
+          "tid": "Horse-8",
+          "timeout": true,
+          "finish_t": 285,
+          "deadline": 259,
+          "overtime": 26,
+          "frac": 0.167,
+          "unfinished": false
+        },
+        {
+          "tid": "Horse-16",
+          "timeout": true,
+          "finish_t": 286,
+          "deadline": 220,
+          "overtime": 66,
+          "frac": 0.167,
+          "unfinished": false
+        }
+      ]
+    },
+    "explore": {
+      "idx": 12074,
+      "explore": true,
+      "trial": 1,
+      "to": 0.0,
+      "nto": 0,
+      "sim": 1747,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 101,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": []
+    }
+  },
+  {
+    "idx": 18253,
+    "expected_d_to": 0.166667,
+    "greedy": {
+      "idx": 18253,
+      "explore": false,
+      "trial": 0,
+      "to": 0.166667,
+      "nto": 2,
+      "sim": 2748,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 102,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 2,
+          "mean_ot": 14.0
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": [
+        {
+          "tid": "Rabbit-10",
+          "timeout": true,
+          "finish_t": 230,
+          "deadline": 212,
+          "overtime": 18,
+          "frac": 0.084,
+          "unfinished": false
+        },
+        {
+          "tid": "Horse-15",
+          "timeout": true,
+          "finish_t": 258,
+          "deadline": 248,
+          "overtime": 10,
+          "frac": 0.094,
+          "unfinished": false
+        }
+      ]
+    },
+    "explore": {
+      "idx": 18253,
+      "explore": true,
+      "trial": 15,
+      "to": 0.166667,
+      "nto": 2,
+      "sim": 2700,
+      "full100": true,
+      "n_serial_ai_allow": 1,
+      "n_serial_ai_force": 1,
+      "n_assign": 101,
+      "phase": {
+        "early": {
+          "n": 12,
+          "n_timeout": 2,
+          "mean_ot": 14.0
+        },
+        "mid": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        },
+        "late": {
+          "n": 0,
+          "n_timeout": 0,
+          "mean_ot": 0.0
+        }
+      },
+      "timeouts": [
+        {
+          "tid": "Rabbit-10",
+          "timeout": true,
+          "finish_t": 230,
+          "deadline": 212,
+          "overtime": 18,
+          "frac": 0.085,
+          "unfinished": false
+        },
+        {
+          "tid": "Horse-15",
+          "timeout": true,
+          "finish_t": 258,
+          "deadline": 248,
+          "overtime": 10,
+          "frac": 0.096,
+          "unfinished": false
+        }
+      ]
+    }
+  }
+]

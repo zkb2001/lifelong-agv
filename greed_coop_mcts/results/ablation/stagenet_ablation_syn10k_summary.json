@@ -1,0 +1,34 @@
+{
+  "n_rows": 80,
+  "table": [
+    {
+      "variant": "full",
+      "suite": "sh40",
+      "regime": "ALL",
+      "maps": 40,
+      "full100": "40/40",
+      "VALID": "40/40",
+      "avg_done": 100.0,
+      "avg_sim_full": 2266.2,
+      "avg_wall_full": 29.9,
+      "avg_sim_all": 2266.2,
+      "avg_wall_all": 29.9,
+      "n_full": 40
+    },
+    {
+      "variant": "no_stagenet",
+      "suite": "sh40",
+      "regime": "ALL",
+      "maps": 40,
+      "full100": "39/40",
+      "VALID": "40/40",
+      "avg_done": 100.0,
+      "avg_sim_full": 1598.6,
+      "avg_wall_full": 21.8,
+      "avg_sim_all": 3558.7,
+      "avg_wall_all": 35.4,
+      "n_full": 39
+    }
+  ],
+  "jsonl": "greed_coop_mcts\\results\\ablation\\stagenet_ablation_sh40.jsonl"
+}

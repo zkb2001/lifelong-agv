@@ -1,0 +1,144 @@
+{
+  "rows": [
+    {
+      "idx": 10662,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.0
+    },
+    {
+      "idx": 10689,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 7,
+      "to": 0.166667
+    },
+    {
+      "idx": 10889,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.166667
+    },
+    {
+      "idx": 10826,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 7,
+      "to": 0.333333
+    },
+    {
+      "idx": 10894,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.166667
+    },
+    {
+      "idx": 11004,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.166667
+    },
+    {
+      "idx": 10222,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.083333
+    },
+    {
+      "idx": 11008,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.0
+    },
+    {
+      "idx": 11594,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.083333
+    },
+    {
+      "idx": 11794,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.083333
+    },
+    {
+      "idx": 12074,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.166667
+    },
+    {
+      "idx": 11832,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.0
+    },
+    {
+      "idx": 11692,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 5,
+      "to": 0.416667
+    },
+    {
+      "idx": 12199,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.0
+    },
+    {
+      "idx": 12131,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.166667
+    },
+    {
+      "idx": 12222,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.25
+    },
+    {
+      "idx": 12657,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.25
+    },
+    {
+      "idx": 11693,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 5,
+      "to": 0.166667
+    },
+    {
+      "idx": 12381,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.166667
+    },
+    {
+      "idx": 12834,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.416667
+    }
+  ]
+}

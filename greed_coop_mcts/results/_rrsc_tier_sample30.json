@@ -1,0 +1,22 @@
+{
+  "seed": 0,
+  "n_per_tier": 30,
+  "note": "RRSC folded from bench_10k_post_refactor on same sample as baselines",
+  "tiers": {
+    "easy": {
+      "full100": "30/30",
+      "avg_sim": 883.1,
+      "avg_wall": 12.4
+    },
+    "mid": {
+      "full100": "30/30",
+      "avg_sim": 1576.4,
+      "avg_wall": 12.2
+    },
+    "hard": {
+      "full100": "30/30",
+      "avg_sim": 3211.0,
+      "avg_wall": 22.1
+    }
+  }
+}

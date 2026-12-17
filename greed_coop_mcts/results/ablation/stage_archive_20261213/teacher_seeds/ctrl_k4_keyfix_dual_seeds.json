@@ -1,0 +1,50 @@
+{
+  "source_bench": "ai_pure_ctrl_hard_holdout_ctrl_k4_keyfix.json",
+  "note": "Paired full100 dual wins vs final_version syn10k_urgent.jsonl \u2014 for future per-stage teacher/BC",
+  "dual10_idxs": [
+    11594,
+    12074,
+    12222,
+    12834,
+    13629,
+    14579,
+    15083,
+    16748,
+    16984,
+    17600,
+    19005,
+    19211
+  ],
+  "dual20_idxs": [
+    11594,
+    12074,
+    12222,
+    12834,
+    13629,
+    14579,
+    15083,
+    16748,
+    16984,
+    17600,
+    19005,
+    19211
+  ],
+  "any_timeout_improve_idxs": [
+    11594,
+    12074,
+    12222,
+    12834,
+    13629,
+    14579,
+    15083,
+    16748,
+    16984,
+    17600,
+    19005,
+    19211
+  ],
+  "n_dual10": 12,
+  "n_dual20": 12,
+  "timeout_rel_drop": 0.112676,
+  "sim_rel_drop": -0.007442
+}

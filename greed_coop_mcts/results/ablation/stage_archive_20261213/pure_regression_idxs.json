@@ -1,0 +1,6 @@
+{
+  "note": "Pure AI dual-KPI regression: wall-fail maps + oracle overtime wins",
+  "wall_fail": [10013, 13176, 13898, 14552, 15569, 16088, 17123, 10906, 11506, 12877, 13413, 13944, 14106, 17902],
+  "oracle_ot_wins": [11175, 11906, 16181, 14106, 15569, 16088],
+  "hard_smoke": [10013, 17902, 18978, 17792, 17123]
+}

@@ -1,0 +1,20 @@
+{
+  "source_bench": "ai_pure_ctrl_hard_holdout_ctrl_mo15_k1.json",
+  "note": "Paired full100 dual wins vs final_version syn10k_urgent.jsonl \u2014 for future per-stage teacher/BC",
+  "dual10_idxs": [
+    13629,
+    14579
+  ],
+  "dual20_idxs": [
+    13629,
+    14579
+  ],
+  "any_timeout_improve_idxs": [
+    13629,
+    14579
+  ],
+  "n_dual10": 2,
+  "n_dual20": 2,
+  "timeout_rel_drop": 0.00939,
+  "sim_rel_drop": -0.002658
+}

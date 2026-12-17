@@ -1,0 +1,11 @@
+{
+  "source_bench": "hard_holdout100_idxs.json",
+  "note": "Paired full100 dual wins vs final_version syn10k_urgent.jsonl \u2014 for future per-stage teacher/BC",
+  "dual10_idxs": [],
+  "dual20_idxs": [],
+  "any_timeout_improve_idxs": [],
+  "n_dual10": 0,
+  "n_dual20": 0,
+  "timeout_rel_drop": null,
+  "sim_rel_drop": null
+}

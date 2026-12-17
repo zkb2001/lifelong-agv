@@ -1,0 +1,2459 @@
+[
+  {
+    "id": "SYN_15543",
+    "tag": "v3rem_w120",
+    "hunt": {
+      "done": 50,
+      "sim": 53159,
+      "wall": 240.01
+    },
+    "done": 25,
+    "sim": 26998,
+    "wall": 120.01,
+    "valid": null,
+    "hit_wall": true,
+    "hit_sim": false,
+    "cluster": "mid-freeze",
+    "mech": [
+      "mid-pack",
+      "tube",
+      "dense-stall",
+      "watchdog",
+      "stall-rec",
+      "serial-thrash"
+    ],
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=168 near_pad_deg2=105 n=12",
+    "policy_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=3 d0=1 neural=True",
+    "dense_maze": 1,
+    "pack": 168,
+    "n": 12,
+    "serial_on_n": 22,
+    "serial_off_n": 22,
+    "endgame_on_n": 0,
+    "last_task_adv_n": 0,
+    "last_evac_n": 0,
+    "last_fb_n": 0,
+    "endgame_unstuck_n": 0,
+    "mid_pack_n": 21,
+    "mid_rotate_n": 15,
+    "mid_corridor_n": 39,
+    "mid_same_dest_n": 9,
+    "watchdog_n": 3,
+    "stall_recover_n": 10,
+    "dense_stall_n": 10,
+    "tube_squat_n": 294,
+    "max_done_seen": 25,
+    "freeze_t": 1500,
+    "freeze_done": 25,
+    "stall_ticks": 25498,
+    "tasks_per_1k_pre_freeze": 16.67,
+    "wall_helpful": "flat-deadlock",
+    "milestones": {
+      "10": 500,
+      "20": 1500
+    },
+    "blocker_hint": "",
+    "serial_on_sample": [
+      "[greed_coop] serial-mode ON (stall) t=897 done=14/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON t=1846 lead=Optimus done=25/100 carry=3 path=4",
+      "[greed_coop] serial-mode ON (stall) t=3050 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON t=4310 lead=Optimus done=25/100 carry=3 path=5",
+      "[greed_coop] serial-mode ON (stall) t=5550 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON t=6771 lead=Optimus done=25/100 carry=3 path=4",
+      "[greed_coop] serial-mode ON (watchdog) t=8000 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=9260 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=10500 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=11700 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=12900 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=14100 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=15300 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=16500 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=17700 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=18900 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=20100 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=21300 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=22500 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=23700 done=25/100 carry=3 approach=0"
+    ],
+    "serial_off_sample": [
+      "[greed_coop] serial-mode OFF (progress) t=947 done=15/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=2650 pack=168 since=805 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=3850 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=5150 pack=168 since=841 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=6350 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=7600 pack=168 since=830 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=8800 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=10100 pack=168 since=840 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=11300 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=12500 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=13700 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=14900 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=16100 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=17300 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=18500 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=19700 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=20900 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=22100 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=23300 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=24500 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=25700 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=26900 pack=168 since=800 done=25/100"
+    ],
+    "mid_pack_sample": [
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=2650 pack=168 since=805 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=3850 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=5150 pack=168 since=841 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=6350 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=7600 pack=168 since=830 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=8800 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=10100 pack=168 since=840 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=11300 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=12500 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=13700 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=14900 pack=168 since=800 done=25/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=16100 pack=168 since=800 done=25/100"
+    ],
+    "last_fb_sample": [],
+    "last_task_adv_sample": [],
+    "last_evac_sample": [],
+    "endgame_unstuck_sample": [],
+    "endgame_on_sample": [],
+    "watchdog_sample": [
+      "[greed_coop] serial-mode ON (watchdog) t=8000 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=15300 done=25/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=23700 done=25/100 carry=3 approach=0"
+    ],
+    "stall_sample": [
+      "[greed_coop] dense stall-recover t=3860 done=25/100 released=0 evacuate=12 pending=72",
+      "[greed_coop] dense stall-recover t=6260 done=25/100 released=0 evacuate=11 pending=72",
+      "[greed_coop] dense stall-recover t=8660 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=11060 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=13460 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=15860 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=18260 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=20660 done=25/100 released=0 evacuate=13 pending=72"
+    ],
+    "dense_stall_sample": [
+      "[greed_coop] dense stall-recover t=3860 done=25/100 released=0 evacuate=12 pending=72",
+      "[greed_coop] dense stall-recover t=6260 done=25/100 released=0 evacuate=11 pending=72",
+      "[greed_coop] dense stall-recover t=8660 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=11060 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=13460 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=15860 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=18260 done=25/100 released=0 evacuate=13 pending=72",
+      "[greed_coop] dense stall-recover t=20660 done=25/100 released=0 evacuate=13 pending=72"
+    ],
+    "event_tail": [
+      {
+        "t": 23850,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=23850 who=[] done=25/100"
+      },
+      {
+        "t": 23900,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=23900 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 23950,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=23950 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 24000,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=24000 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 24000,
+        "done": 25,
+        "kind": "midrot",
+        "line": "[greed_coop] mid-rotate peel t=24000 who=Optimus done=25/100"
+      },
+      {
+        "t": 24050,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=24050 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 24100,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24100 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 24150,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24150 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 24200,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24200 who=[] done=25/100"
+      },
+      {
+        "t": 24250,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24250 who=[] done=25/100"
+      },
+      {
+        "t": 24300,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24300 who=[] done=25/100"
+      },
+      {
+        "t": 24350,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24350 who=[] done=25/100"
+      },
+      {
+        "t": 24400,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24400 who=[] done=25/100"
+      },
+      {
+        "t": 24450,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=24450 who=[] done=25/100"
+      },
+      {
+        "t": 24500,
+        "done": 25,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=24500 pack=168 since=800 done=25/100"
+      },
+      {
+        "t": 24900,
+        "done": 25,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=24900 done=25/100 carry=3 approach=0"
+      },
+      {
+        "t": 25000,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=25000 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25050,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=25050 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25100,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=25100 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25150,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=25150 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25200,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=25200 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25200,
+        "done": 25,
+        "kind": "midrot",
+        "line": "[greed_coop] mid-rotate peel t=25200 who=Optimus done=25/100"
+      },
+      {
+        "t": 25250,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=25250 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25300,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25300 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25350,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25350 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 25400,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25400 who=[] done=25/100"
+      },
+      {
+        "t": 25450,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25450 who=[] done=25/100"
+      },
+      {
+        "t": 25460,
+        "done": 25,
+        "kind": "stall",
+        "line": "[greed_coop] dense stall-recover t=25460 done=25/100 released=0 evacuate=13 pending=72"
+      },
+      {
+        "t": 25500,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25500 who=[] done=25/100"
+      },
+      {
+        "t": 25550,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25550 who=[] done=25/100"
+      },
+      {
+        "t": 25600,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25600 who=[] done=25/100"
+      },
+      {
+        "t": 25650,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=25650 who=[] done=25/100"
+      },
+      {
+        "t": 25700,
+        "done": 25,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=25700 pack=168 since=800 done=25/100"
+      },
+      {
+        "t": 26100,
+        "done": 25,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=26100 done=25/100 carry=3 approach=0"
+      },
+      {
+        "t": 26200,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=26200 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26250,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=26250 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26300,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=26300 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26350,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=26350 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26400,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=26400 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26400,
+        "done": 25,
+        "kind": "midrot",
+        "line": "[greed_coop] mid-rotate peel t=26400 who=Optimus done=25/100"
+      },
+      {
+        "t": 26450,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=26450 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26500,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26500 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26550,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26550 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 26600,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26600 who=[] done=25/100"
+      },
+      {
+        "t": 26650,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26650 who=[] done=25/100"
+      },
+      {
+        "t": 26700,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26700 who=[] done=25/100"
+      },
+      {
+        "t": 26750,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26750 who=[] done=25/100"
+      },
+      {
+        "t": 26800,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26800 who=[] done=25/100"
+      },
+      {
+        "t": 26850,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=26850 who=[] done=25/100"
+      },
+      {
+        "t": 26900,
+        "done": 25,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=26900 pack=168 since=800 done=25/100"
+      }
+    ],
+    "event_head": [
+      {
+        "t": 897,
+        "done": 14,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=897 done=14/100 carry=3 approach=0"
+      },
+      {
+        "t": 947,
+        "done": 15,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (progress) t=947 done=15/100"
+      },
+      {
+        "t": 1846,
+        "done": 25,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON t=1846 lead=Optimus done=25/100 carry=3 path=4"
+      },
+      {
+        "t": 1950,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=1950 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 2000,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2000 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 2050,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2050 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 2100,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2100 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 2150,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2150 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 2200,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2200 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 2250,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2250 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 2300,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2300 who=[] done=25/100"
+      },
+      {
+        "t": 2350,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2350 who=[] done=25/100"
+      },
+      {
+        "t": 2400,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2400 who=[] done=25/100"
+      },
+      {
+        "t": 2450,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2450 who=[] done=25/100"
+      },
+      {
+        "t": 2500,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2500 who=[] done=25/100"
+      },
+      {
+        "t": 2550,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2550 who=[] done=25/100"
+      },
+      {
+        "t": 2600,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2600 who=[] done=25/100"
+      },
+      {
+        "t": 2650,
+        "done": 25,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=2650 pack=168 since=805 done=25/100"
+      },
+      {
+        "t": 3050,
+        "done": 25,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=3050 done=25/100 carry=3 approach=0"
+      },
+      {
+        "t": 3150,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3150 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 3200,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3200 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 3250,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3250 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 3300,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3300 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 3350,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3350 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 3400,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3400 who=[] done=25/100"
+      },
+      {
+        "t": 3450,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3450 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 3500,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3500 who=['Jazz'] done=25/100"
+      },
+      {
+        "t": 3550,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3550 who=[] done=25/100"
+      },
+      {
+        "t": 3600,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3600 who=[] done=25/100"
+      },
+      {
+        "t": 3650,
+        "done": 25,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3650 who=['Jazz'] done=25/100"
+      }
+    ],
+    "freeze_dbg": [],
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Optimus pos=(8, 1) goal=(9, 3) path=3 stuck=17 since_unload=800 ttl=2 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(6, 1) goal=(9, 3) path=5 stuck=2 since_unload=100 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=Jazz st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Ratchet pos=(6, 1) goal=(9, 3) path=5 stuck=5 since_unload=600 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Ratchet pos=(6, 1) goal=(9, 3) path=5 stuck=97 since_unload=400 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Optimus st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(7, 1) goal=(9, 3) path=4 stuck=36 since_unload=200 ttl=96 moved=Jazz on_pad=0 pad_who=None nxt_who=Jazz st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Ironhide pos=(6, 1) goal=(9, 3) path=5 stuck=5 since_unload=700 ttl=0 moved=Ironhide on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Ratchet pos=(6, 1) goal=(9, 3) path=5 stuck=5 since_unload=500 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(7, 1) goal=(9, 3) path=4 stuck=44 since_unload=300 ttl=96 moved=Jazz on_pad=0 pad_who=None nxt_who=Jazz st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(8, 1) goal=(9, 3) path=3 stuck=17 since_unload=800 ttl=2 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Optimus pos=(6, 1) goal=(9, 3) path=5 stuck=2 since_unload=100 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=Jazz st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Ratchet pos=(6, 1) goal=(9, 3) path=5 stuck=5 since_unload=600 ttl=0 moved=Ratchet on_pad=0 pad_who=None nxt_who=None st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100",
+      "[greed_coop] serial-dbg lead=Ironhide pos=(6, 1) goal=(9, 3) path=5 stuck=97 since_unload=400 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Optimus st=(9, 4) st_who=None pads=[(8, 4), (9, 3)] dest=Shanghai carry=True n_carry=3 done=25/100"
+    ],
+    "dbg_parsed_tail": [],
+    "timeline_compact": [
+      {
+        "t": 500,
+        "done": 14,
+        "src": "  [SYN_15543/gcm] t=500 done=14/100 carry=3 approach=0 mcts=0 xfmr=0 rules=500 replan=55 temp=0 rrsc=500 meet=82 gap=130"
+      },
+      {
+        "t": 947,
+        "done": 15,
+        "src": "[greed_coop] serial-mode OFF (progress) t=947 done=15/100"
+      },
+      {
+        "t": 1000,
+        "done": 16,
+        "src": "  [SYN_15543/gcm] t=1000 done=16/100 carry=2 approach=1 mcts=0 xfmr=0 rules=951 replan=87 temp=0 rrsc=1000 meet=192 gap="
+      },
+      {
+        "t": 1146,
+        "done": 18,
+        "src": "[greed_coop] livelock-AI t=1146 stall=97 score=0.74 freeze=0.83 cblock=0.00 done=18/100 released=0 escape=2 crit=21 nopr"
+      },
+      {
+        "t": 1500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=1500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=1451 replan=144 temp=0 rrsc=1500 meet=307 ga"
+      },
+      {
+        "t": 2000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=2000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=1797 replan=189 temp=0 rrsc=2000 meet=393 ga"
+      },
+      {
+        "t": 2500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=2500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=1797 replan=189 temp=0 rrsc=2500 meet=393 ga"
+      },
+      {
+        "t": 3000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=3000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2146 replan=223 temp=0 rrsc=3000 meet=465 ga"
+      },
+      {
+        "t": 3500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=3500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2197 replan=227 temp=0 rrsc=3500 meet=478 ga"
+      },
+      {
+        "t": 4000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=4000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2346 replan=239 temp=0 rrsc=4000 meet=514 ga"
+      },
+      {
+        "t": 4500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=4500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2656 replan=315 temp=0 rrsc=4500 meet=588 ga"
+      },
+      {
+        "t": 5000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=5000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2656 replan=315 temp=0 rrsc=5000 meet=588 ga"
+      },
+      {
+        "t": 5500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=5500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3005 replan=344 temp=0 rrsc=5500 meet=674 ga"
+      },
+      {
+        "t": 6000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=6000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3056 replan=349 temp=0 rrsc=6000 meet=686 ga"
+      },
+      {
+        "t": 6500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=6500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3205 replan=357 temp=0 rrsc=6500 meet=724 ga"
+      },
+      {
+        "t": 7000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=7000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3476 replan=382 temp=0 rrsc=7000 meet=791 ga"
+      },
+      {
+        "t": 7500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=7500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3476 replan=382 temp=0 rrsc=7500 meet=791 ga"
+      },
+      {
+        "t": 8000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=8000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3875 replan=415 temp=0 rrsc=8000 meet=889 ga"
+      },
+      {
+        "t": 8500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=8500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3876 replan=416 temp=0 rrsc=8500 meet=890 ga"
+      },
+      {
+        "t": 9000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=9000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4075 replan=436 temp=0 rrsc=9000 meet=940 ga"
+      },
+      {
+        "t": 9500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=9500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4336 replan=471 temp=0 rrsc=9500 meet=1005 g"
+      },
+      {
+        "t": 10000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=10000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4336 replan=471 temp=0 rrsc=10000 meet=1005"
+      },
+      {
+        "t": 10500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=10500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4735 replan=549 temp=0 rrsc=10500 meet=1104"
+      },
+      {
+        "t": 11000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=11000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4736 replan=550 temp=0 rrsc=11000 meet=1104"
+      },
+      {
+        "t": 11500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=11500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4935 replan=576 temp=0 rrsc=11500 meet=1149"
+      },
+      {
+        "t": 12000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=12000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5136 replan=601 temp=0 rrsc=12000 meet=1200"
+      },
+      {
+        "t": 12500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=12500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5136 replan=601 temp=0 rrsc=12500 meet=1200"
+      },
+      {
+        "t": 13000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=13000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5536 replan=670 temp=0 rrsc=13000 meet=1291"
+      },
+      {
+        "t": 13500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=13500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5536 replan=670 temp=0 rrsc=13500 meet=1291"
+      },
+      {
+        "t": 14000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=14000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5835 replan=702 temp=0 rrsc=14000 meet=1361"
+      },
+      {
+        "t": 14500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=14500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5936 replan=708 temp=0 rrsc=14500 meet=1386"
+      },
+      {
+        "t": 15000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=15000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6035 replan=733 temp=0 rrsc=15000 meet=1404"
+      },
+      {
+        "t": 15500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=15500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6336 replan=809 temp=0 rrsc=15500 meet=1469"
+      },
+      {
+        "t": 16000,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=16000 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6336 replan=809 temp=0 rrsc=16000 meet=1469"
+      },
+      {
+        "t": 16500,
+        "done": 25,
+        "src": "  [SYN_15543/gcm] t=16500 done=25/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6735 replan=857 temp=0 rrsc=16500 meet=1561"
+      }
+    ],
+    "wall_budget": 120.0,
+    "sim_budget": 40000
+  },
+  {
+    "id": "SYN_16620",
+    "tag": "v3rem_w120",
+    "hunt": {
+      "done": 88,
+      "sim": 45319,
+      "wall": 240.01
+    },
+    "done": 67,
+    "sim": 22770,
+    "wall": 120.03,
+    "valid": null,
+    "hit_wall": true,
+    "hit_sim": false,
+    "cluster": "late-mid",
+    "mech": [
+      "mid-pack",
+      "tube",
+      "dense-stall",
+      "watchdog",
+      "stall-rec",
+      "serial-thrash"
+    ],
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=168 near_pad_deg2=99 n=13",
+    "policy_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=3 d0=1 neural=True",
+    "dense_maze": 1,
+    "pack": 168,
+    "n": 13,
+    "serial_on_n": 18,
+    "serial_off_n": 18,
+    "endgame_on_n": 0,
+    "last_task_adv_n": 0,
+    "last_evac_n": 0,
+    "last_fb_n": 0,
+    "endgame_unstuck_n": 0,
+    "mid_pack_n": 15,
+    "mid_rotate_n": 3,
+    "mid_corridor_n": 66,
+    "mid_same_dest_n": 2,
+    "watchdog_n": 2,
+    "stall_recover_n": 7,
+    "dense_stall_n": 7,
+    "tube_squat_n": 210,
+    "max_done_seen": 67,
+    "freeze_t": 8000,
+    "freeze_done": 67,
+    "stall_ticks": 14770,
+    "tasks_per_1k_pre_freeze": 8.38,
+    "wall_helpful": "flat-deadlock",
+    "milestones": {
+      "10": 500,
+      "20": 1000,
+      "30": 1000,
+      "40": 1500,
+      "50": 1893,
+      "60": 7000
+    },
+    "blocker_hint": "",
+    "serial_on_sample": [
+      "[greed_coop] serial-mode ON t=2217 lead=Hound done=51/100 carry=3 path=4",
+      "[greed_coop] serial-mode ON (stall) t=3450 done=51/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=4678 done=51/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=5900 done=51/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=6567 done=53/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=7620 done=61/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=8571 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=9800 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=11000 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=12200 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=13400 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=14600 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=15800 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=17000 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=18200 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=19400 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=20600 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=21800 done=67/100 carry=3 approach=0"
+    ],
+    "serial_off_sample": [
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=3050 pack=168 since=834 done=51/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=4250 pack=168 since=800 done=51/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=5500 pack=168 since=822 done=51/100",
+      "[greed_coop] serial-mode OFF (progress) t=5919 done=52/100",
+      "[greed_coop] serial-mode OFF (progress) t=6587 done=54/100",
+      "[greed_coop] serial-mode OFF (progress) t=7640 done=62/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=9400 pack=168 since=829 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=10600 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=11800 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=13000 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=14200 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=15400 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=16600 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=17800 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=19000 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=20200 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=21400 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=22600 pack=168 since=800 done=67/100"
+    ],
+    "mid_pack_sample": [
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=3050 pack=168 since=834 done=51/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=4250 pack=168 since=800 done=51/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=5500 pack=168 since=822 done=51/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=9400 pack=168 since=829 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=10600 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=11800 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=13000 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=14200 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=15400 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=16600 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=17800 pack=168 since=800 done=67/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=19000 pack=168 since=800 done=67/100"
+    ],
+    "last_fb_sample": [],
+    "last_task_adv_sample": [],
+    "last_evac_sample": [],
+    "endgame_unstuck_sample": [],
+    "endgame_on_sample": [],
+    "watchdog_sample": [
+      "[greed_coop] serial-mode ON (watchdog) t=13400 done=67/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=20600 done=67/100 carry=3 approach=0"
+    ],
+    "stall_sample": [
+      "[greed_coop] dense stall-recover t=4078 done=51/100 released=0 evacuate=14 pending=46",
+      "[greed_coop] dense stall-recover t=10371 done=67/100 released=0 evacuate=15 pending=30",
+      "[greed_coop] dense stall-recover t=12771 done=67/100 released=0 evacuate=15 pending=30",
+      "[greed_coop] dense stall-recover t=15171 done=67/100 released=0 evacuate=13 pending=30",
+      "[greed_coop] dense stall-recover t=17571 done=67/100 released=0 evacuate=12 pending=30",
+      "[greed_coop] dense stall-recover t=19971 done=67/100 released=0 evacuate=12 pending=30",
+      "[greed_coop] dense stall-recover t=22371 done=67/100 released=0 evacuate=11 pending=30"
+    ],
+    "dense_stall_sample": [
+      "[greed_coop] dense stall-recover t=4078 done=51/100 released=0 evacuate=14 pending=46",
+      "[greed_coop] dense stall-recover t=10371 done=67/100 released=0 evacuate=15 pending=30",
+      "[greed_coop] dense stall-recover t=12771 done=67/100 released=0 evacuate=15 pending=30",
+      "[greed_coop] dense stall-recover t=15171 done=67/100 released=0 evacuate=13 pending=30",
+      "[greed_coop] dense stall-recover t=17571 done=67/100 released=0 evacuate=12 pending=30",
+      "[greed_coop] dense stall-recover t=19971 done=67/100 released=0 evacuate=12 pending=30",
+      "[greed_coop] dense stall-recover t=22371 done=67/100 released=0 evacuate=11 pending=30"
+    ],
+    "event_tail": [
+      {
+        "t": 19400,
+        "done": 67,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=19400 done=67/100 carry=3 approach=0"
+      },
+      {
+        "t": 19500,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=19500 who=['Hound', 'Prowl'] done=67/100"
+      },
+      {
+        "t": 19550,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=19550 who=['Hound', 'Prowl'] done=67/100"
+      },
+      {
+        "t": 19600,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=19600 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 19650,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=19650 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 19700,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=19700 who=[] done=67/100"
+      },
+      {
+        "t": 19750,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=19750 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 19800,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=19800 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 19850,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=19850 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 19900,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=19900 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 19950,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=19950 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 19971,
+        "done": 67,
+        "kind": "stall",
+        "line": "[greed_coop] dense stall-recover t=19971 done=67/100 released=0 evacuate=12 pending=30"
+      },
+      {
+        "t": 20000,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=20000 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 20050,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=20050 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 20100,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=20100 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 20150,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=20150 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 20200,
+        "done": 67,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=20200 pack=168 since=800 done=67/100"
+      },
+      {
+        "t": 20600,
+        "done": 67,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (watchdog) t=20600 done=67/100 carry=3 approach=0"
+      },
+      {
+        "t": 20700,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=20700 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 20750,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=20750 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 20800,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=20800 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 20850,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=20850 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 20900,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=20900 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 20950,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=20950 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21000,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21000 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21050,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21050 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21100,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21100 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21150,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21150 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21200,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21200 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21250,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21250 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21300,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21300 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21350,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21350 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 21400,
+        "done": 67,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=21400 pack=168 since=800 done=67/100"
+      },
+      {
+        "t": 21800,
+        "done": 67,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=21800 done=67/100 carry=3 approach=0"
+      },
+      {
+        "t": 21900,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=21900 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 21950,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=21950 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 22000,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22000 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 22050,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22050 who=['Hound'] done=67/100"
+      },
+      {
+        "t": 22100,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22100 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22150,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22150 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22200,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22200 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22250,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22250 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22300,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22300 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22350,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22350 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22371,
+        "done": 67,
+        "kind": "stall",
+        "line": "[greed_coop] dense stall-recover t=22371 done=67/100 released=0 evacuate=11 pending=30"
+      },
+      {
+        "t": 22400,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22400 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22450,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22450 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22500,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22500 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22550,
+        "done": 67,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22550 who=['Prowl', 'Hound'] done=67/100"
+      },
+      {
+        "t": 22600,
+        "done": 67,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=22600 pack=168 since=800 done=67/100"
+      }
+    ],
+    "event_head": [
+      {
+        "t": 2217,
+        "done": 51,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON t=2217 lead=Hound done=51/100 carry=3 path=4"
+      },
+      {
+        "t": 2350,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2350 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2400,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2400 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2450,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2450 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2500,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2500 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2550,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2550 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2600,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=2600 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2650,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2650 who=[] done=51/100"
+      },
+      {
+        "t": 2700,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2700 who=[] done=51/100"
+      },
+      {
+        "t": 2750,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2750 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2800,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2800 who=[] done=51/100"
+      },
+      {
+        "t": 2850,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2850 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 2900,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2900 who=[] done=51/100"
+      },
+      {
+        "t": 2950,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=2950 who=[] done=51/100"
+      },
+      {
+        "t": 3000,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3000 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3000,
+        "done": 51,
+        "kind": "midrot",
+        "line": "[greed_coop] mid-rotate peel t=3000 who=Sunstreaker done=51/100"
+      },
+      {
+        "t": 3050,
+        "done": 51,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=3050 pack=168 since=834 done=51/100"
+      },
+      {
+        "t": 3450,
+        "done": 51,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=3450 done=51/100 carry=3 approach=0"
+      },
+      {
+        "t": 3550,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3550 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3600,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3600 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3650,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3650 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3700,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3700 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3750,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3750 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3800,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3800 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3850,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3850 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3900,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3900 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 3950,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=3950 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 4000,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4000 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 4050,
+        "done": 51,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4050 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 4078,
+        "done": 51,
+        "kind": "stall",
+        "line": "[greed_coop] dense stall-recover t=4078 done=51/100 released=0 evacuate=14 pending=46"
+      }
+    ],
+    "freeze_dbg": [],
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Megatron pos=(14, 1) goal=(12, 3) path=4 stuck=50 since_unload=600 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Megatron pos=(14, 1) goal=(12, 3) path=4 stuck=96 since_unload=400 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(14, 1) goal=(12, 3) path=4 stuck=1 since_unload=200 ttl=94 moved=Prowl on_pad=0 pad_who=None nxt_who=Prowl st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Bluestreak pos=(14, 2) goal=(12, 3) path=3 stuck=45 since_unload=700 ttl=96 moved=Hound on_pad=0 pad_who=None nxt_who=Hound st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Bluestreak pos=(14, 1) goal=(12, 3) path=4 stuck=4 since_unload=500 ttl=0 moved=Prowl on_pad=0 pad_who=None nxt_who=Prowl st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(14, 1) goal=(12, 3) path=4 stuck=11 since_unload=300 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Prowl st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Bluestreak pos=(14, 1) goal=(12, 3) path=4 stuck=36 since_unload=800 ttl=96 moved=Prowl on_pad=0 pad_who=None nxt_who=Prowl st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(14, 1) goal=(12, 3) path=4 stuck=11 since_unload=100 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Prowl st=(12, 4) st_who=Hound pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Bluestreak pos=(14, 2) goal=(12, 3) path=3 stuck=45 since_unload=600 ttl=96 moved=Hound on_pad=0 pad_who=None nxt_who=Hound st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Bluestreak pos=(14, 1) goal=(12, 3) path=4 stuck=117 since_unload=400 ttl=2 moved=Prowl on_pad=0 pad_who=None nxt_who=None st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Bluestreak pos=(14, 1) goal=(12, 3) path=4 stuck=32 since_unload=200 ttl=96 moved=Hound on_pad=0 pad_who=None nxt_who=Hound st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(14, 1) goal=(12, 3) path=4 stuck=4 since_unload=700 ttl=0 moved=Prowl on_pad=0 pad_who=None nxt_who=Prowl st=(12, 4) st_who=None pads=[(13, 4), (12, 3)] dest=Nanjing carry=True n_carry=3 done=67/100"
+    ],
+    "dbg_parsed_tail": [],
+    "timeline_compact": [
+      {
+        "t": 500,
+        "done": 16,
+        "src": "  [SYN_16620/gcm] t=500 done=16/100 carry=2 approach=1 mcts=0 xfmr=0 rules=500 replan=62 temp=0 rrsc=500 meet=50 gap=11 "
+      },
+      {
+        "t": 1000,
+        "done": 31,
+        "src": "  [SYN_16620/gcm] t=1000 done=31/100 carry=1 approach=2 mcts=0 xfmr=0 rules=1000 replan=112 temp=0 rrsc=1000 meet=100 ga"
+      },
+      {
+        "t": 1500,
+        "done": 48,
+        "src": "  [SYN_16620/gcm] t=1500 done=48/100 carry=2 approach=1 mcts=0 xfmr=0 rules=1500 replan=179 temp=0 rrsc=1500 meet=148 ga"
+      },
+      {
+        "t": 1893,
+        "done": 51,
+        "src": "[greed_coop] livelock-AI t=1893 stall=215 score=0.70 freeze=0.85 cblock=0.00 done=51/100 released=0 escape=4 crit=12 nop"
+      },
+      {
+        "t": 2400,
+        "done": 51,
+        "src": "[greed_coop] mid-corridor shove t=2400 who=Ratchet to=(13, 3) done=51/100"
+      },
+      {
+        "t": 2900,
+        "done": 51,
+        "src": "[greed_coop] serial tube-squat mid-hold t=2900 who=[] done=51/100"
+      },
+      {
+        "t": 3422,
+        "done": 51,
+        "src": "[greed_coop] livelock-AI t=3422 stall=1744 score=0.70 freeze=0.77 cblock=0.00 done=51/100 released=0 escape=3 crit=8 nop"
+      },
+      {
+        "t": 3950,
+        "done": 51,
+        "src": "[greed_coop] serial tube-squat mid-hold t=3950 who=['Ratchet'] done=51/100"
+      },
+      {
+        "t": 4500,
+        "done": 51,
+        "src": "  [SYN_16620/gcm] t=4500 done=51/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2866 replan=258 temp=0 rrsc=4500 meet=460 ga"
+      },
+      {
+        "t": 5000,
+        "done": 51,
+        "src": "  [SYN_16620/gcm] t=5000 done=51/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3045 replan=263 temp=0 rrsc=5000 meet=502 ga"
+      },
+      {
+        "t": 5500,
+        "done": 51,
+        "src": "  [SYN_16620/gcm] t=5500 done=51/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3045 replan=263 temp=0 rrsc=5500 meet=502 ga"
+      },
+      {
+        "t": 5919,
+        "done": 52,
+        "src": "[greed_coop] serial-mode OFF (progress) t=5919 done=52/100"
+      },
+      {
+        "t": 6000,
+        "done": 53,
+        "src": "  [SYN_16620/gcm] t=6000 done=53/100 carry=3 approach=0 mcts=0 xfmr=0 rules=3526 replan=302 temp=0 rrsc=6000 meet=623 ga"
+      },
+      {
+        "t": 6500,
+        "done": 53,
+        "src": "  [SYN_16620/gcm] t=6500 done=53/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4026 replan=323 temp=0 rrsc=6500 meet=746 ga"
+      },
+      {
+        "t": 6587,
+        "done": 54,
+        "src": "[greed_coop] serial-mode OFF (progress) t=6587 done=54/100"
+      },
+      {
+        "t": 7000,
+        "done": 60,
+        "src": "  [SYN_16620/gcm] t=7000 done=60/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4507 replan=345 temp=0 rrsc=7000 meet=867 ga"
+      },
+      {
+        "t": 7470,
+        "done": 61,
+        "src": "[greed_coop] corridor-unlock soft t=7470 stall=450 score=0.62 freeze=0.46 cblock=0.33 done=61/100 released=0 escape=5 cr"
+      },
+      {
+        "t": 7640,
+        "done": 62,
+        "src": "[greed_coop] serial-mode OFF (progress) t=7640 done=62/100"
+      },
+      {
+        "t": 8000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=8000 done=67/100 carry=2 approach=1 mcts=0 xfmr=0 rules=5488 replan=382 temp=0 rrsc=8000 meet=1104 g"
+      },
+      {
+        "t": 8500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=8500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5988 replan=480 temp=0 rrsc=8500 meet=1228 g"
+      },
+      {
+        "t": 9000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=9000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6060 replan=497 temp=0 rrsc=9000 meet=1246 g"
+      },
+      {
+        "t": 9500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=9500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6159 replan=505 temp=0 rrsc=9500 meet=1265 g"
+      },
+      {
+        "t": 10000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=10000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6460 replan=547 temp=0 rrsc=10000 meet=1340"
+      },
+      {
+        "t": 10500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=10500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6460 replan=547 temp=0 rrsc=10500 meet=1340"
+      },
+      {
+        "t": 11000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=11000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6859 replan=591 temp=0 rrsc=11000 meet=1438"
+      },
+      {
+        "t": 11500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=11500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=6860 replan=592 temp=0 rrsc=11500 meet=1438"
+      },
+      {
+        "t": 12000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=12000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7059 replan=611 temp=0 rrsc=12000 meet=1483"
+      },
+      {
+        "t": 12500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=12500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7260 replan=645 temp=0 rrsc=12500 meet=1533"
+      },
+      {
+        "t": 13000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=13000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7260 replan=645 temp=0 rrsc=13000 meet=1533"
+      },
+      {
+        "t": 13500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=13500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7660 replan=683 temp=0 rrsc=13500 meet=1631"
+      },
+      {
+        "t": 14000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=14000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7660 replan=683 temp=0 rrsc=14000 meet=1631"
+      },
+      {
+        "t": 14500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=14500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7959 replan=698 temp=0 rrsc=14500 meet=1703"
+      },
+      {
+        "t": 15000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=15000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=8060 replan=703 temp=0 rrsc=15000 meet=1728"
+      },
+      {
+        "t": 15500,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=15500 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=8159 replan=718 temp=0 rrsc=15500 meet=1748"
+      },
+      {
+        "t": 16000,
+        "done": 67,
+        "src": "  [SYN_16620/gcm] t=16000 done=67/100 carry=3 approach=0 mcts=0 xfmr=0 rules=8460 replan=752 temp=0 rrsc=16000 meet=1823"
+      }
+    ],
+    "wall_budget": 120.0,
+    "sim_budget": 40000
+  },
+  {
+    "id": "SYN_19951",
+    "tag": "v3rem_w120",
+    "hunt": {
+      "done": 80,
+      "sim": 64907,
+      "wall": 240.01
+    },
+    "done": 80,
+    "sim": 24441,
+    "wall": 120.01,
+    "valid": null,
+    "hit_wall": true,
+    "hit_sim": false,
+    "cluster": "late-mid",
+    "mech": [
+      "mid-pack",
+      "tube",
+      "dense-stall",
+      "watchdog",
+      "stall-rec",
+      "serial-thrash"
+    ],
+    "dense_line": "[greed_coop] livelock_mode=full unlock_gated=0 dense_maze=1 pack=155 near_pad_deg2=119 n=13",
+    "policy_line": "[greed_coop] policy=rrsc traffic_rules=True meet_h=12 rule_net=False cgpn=False facn=True k0=3 d0=1 neural=True",
+    "dense_maze": 1,
+    "pack": 155,
+    "n": 13,
+    "serial_on_n": 14,
+    "serial_off_n": 13,
+    "endgame_on_n": 0,
+    "last_task_adv_n": 0,
+    "last_evac_n": 0,
+    "last_fb_n": 0,
+    "endgame_unstuck_n": 0,
+    "mid_pack_n": 10,
+    "mid_rotate_n": 3,
+    "mid_corridor_n": 76,
+    "mid_same_dest_n": 2,
+    "watchdog_n": 6,
+    "stall_recover_n": 7,
+    "dense_stall_n": 7,
+    "tube_squat_n": 270,
+    "max_done_seen": 80,
+    "freeze_t": 11720,
+    "freeze_done": 80,
+    "stall_ticks": 12721,
+    "tasks_per_1k_pre_freeze": 6.83,
+    "wall_helpful": "flat-deadlock",
+    "milestones": {
+      "10": 500,
+      "20": 1000,
+      "30": 1000,
+      "40": 2000,
+      "50": 2000,
+      "60": 6500,
+      "70": 9000,
+      "80": 11720
+    },
+    "blocker_hint": "",
+    "serial_on_sample": [
+      "[greed_coop] serial-mode ON (stall) t=2537 done=54/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=3218 done=56/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=3838 done=57/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=5050 done=57/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=6680 done=61/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=7900 done=61/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=9866 done=76/100 carry=3 approach=0",
+      "[greed_coop] serial-mode ON t=10543 lead=Ratchet done=79/100 carry=3 path=3",
+      "[greed_coop] serial-mode ON t=12014 lead=Smokescreen done=80/100 carry=2 path=5",
+      "[greed_coop] serial-mode ON (stall) t=14530 done=80/100 carry=2 approach=1",
+      "[greed_coop] serial-mode ON (stall) t=17000 done=80/100 carry=2 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=19400 done=80/100 carry=2 approach=0",
+      "[greed_coop] serial-mode ON (watchdog) t=21800 done=80/100 carry=2 approach=0",
+      "[greed_coop] serial-mode ON (stall) t=24200 done=80/100 carry=2 approach=0"
+    ],
+    "serial_off_sample": [
+      "[greed_coop] serial-mode OFF (progress) t=2564 done=55/100",
+      "[greed_coop] serial-mode OFF (progress) t=3238 done=57/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=4650 pack=155 since=812 done=57/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=5850 pack=155 since=800 done=57/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=7500 pack=155 since=820 done=61/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=8700 pack=155 since=800 done=61/100",
+      "[greed_coop] serial-mode OFF (progress) t=9874 done=77/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=11350 pack=155 since=808 done=79/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=14100 pack=155 since=2087 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=16600 pack=155 since=2070 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=19000 pack=155 since=2000 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=21400 pack=155 since=2000 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=23800 pack=155 since=2000 done=80/100"
+    ],
+    "mid_pack_sample": [
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=4650 pack=155 since=812 done=57/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=5850 pack=155 since=800 done=57/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=7500 pack=155 since=820 done=61/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=8700 pack=155 since=800 done=61/100",
+      "[greed_coop] serial-mode OFF (mid-pack-escalate) t=11350 pack=155 since=808 done=79/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=14100 pack=155 since=2087 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=16600 pack=155 since=2070 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=19000 pack=155 since=2000 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=21400 pack=155 since=2000 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=23800 pack=155 since=2000 done=80/100"
+    ],
+    "last_fb_sample": [],
+    "last_task_adv_sample": [],
+    "last_evac_sample": [],
+    "endgame_unstuck_sample": [],
+    "endgame_on_sample": [],
+    "watchdog_sample": [
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=14100 pack=155 since=2087 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=16600 pack=155 since=2070 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=19000 pack=155 since=2000 done=80/100",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=21400 pack=155 since=2000 done=80/100",
+      "[greed_coop] serial-mode ON (watchdog) t=21800 done=80/100 carry=2 approach=0",
+      "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=23800 pack=155 since=2000 done=80/100"
+    ],
+    "stall_sample": [
+      "[greed_coop] dense stall-recover t=5638 done=57/100 released=0 evacuate=14 pending=40",
+      "[greed_coop] dense stall-recover t=8480 done=61/100 released=0 evacuate=16 pending=36",
+      "[greed_coop] dense stall-recover t=13930 done=80/100 released=0 evacuate=17 pending=18",
+      "[greed_coop] dense stall-recover t=16330 done=80/100 released=0 evacuate=15 pending=18",
+      "[greed_coop] dense stall-recover t=18730 done=80/100 released=0 evacuate=15 pending=18",
+      "[greed_coop] dense stall-recover t=21130 done=80/100 released=0 evacuate=15 pending=18",
+      "[greed_coop] dense stall-recover t=23530 done=80/100 released=0 evacuate=15 pending=18"
+    ],
+    "dense_stall_sample": [
+      "[greed_coop] dense stall-recover t=5638 done=57/100 released=0 evacuate=14 pending=40",
+      "[greed_coop] dense stall-recover t=8480 done=61/100 released=0 evacuate=16 pending=36",
+      "[greed_coop] dense stall-recover t=13930 done=80/100 released=0 evacuate=17 pending=18",
+      "[greed_coop] dense stall-recover t=16330 done=80/100 released=0 evacuate=15 pending=18",
+      "[greed_coop] dense stall-recover t=18730 done=80/100 released=0 evacuate=15 pending=18",
+      "[greed_coop] dense stall-recover t=21130 done=80/100 released=0 evacuate=15 pending=18",
+      "[greed_coop] dense stall-recover t=23530 done=80/100 released=0 evacuate=15 pending=18"
+    ],
+    "event_tail": [
+      {
+        "t": 21300,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21300 who=[] done=80/100"
+      },
+      {
+        "t": 21350,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21350 who=[] done=80/100"
+      },
+      {
+        "t": 21400,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=21400 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 21400,
+        "done": 80,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=21400 pack=155 since=2000 done=80/100"
+      },
+      {
+        "t": 21800,
+        "done": 80,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (watchdog) t=21800 done=80/100 carry=2 approach=0"
+      },
+      {
+        "t": 21900,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=21900 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 21950,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=21950 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22000,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22000 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22050,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22050 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22100,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22100 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22150,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=22150 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22200,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22200 who=[] done=80/100"
+      },
+      {
+        "t": 22250,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22250 who=[] done=80/100"
+      },
+      {
+        "t": 22300,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22300 who=[] done=80/100"
+      },
+      {
+        "t": 22350,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22350 who=[] done=80/100"
+      },
+      {
+        "t": 22400,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22400 who=[] done=80/100"
+      },
+      {
+        "t": 22450,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22450 who=[] done=80/100"
+      },
+      {
+        "t": 22500,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22500 who=[] done=80/100"
+      },
+      {
+        "t": 22550,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22550 who=[] done=80/100"
+      },
+      {
+        "t": 22600,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22600 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22650,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22650 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22700,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22700 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22750,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22750 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22800,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22800 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22850,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22850 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 22900,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22900 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 22950,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=22950 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23000,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23000 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23050,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23050 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23100,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23100 who=[] done=80/100"
+      },
+      {
+        "t": 23150,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23150 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23200,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23200 who=[] done=80/100"
+      },
+      {
+        "t": 23250,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23250 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 23300,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23300 who=[] done=80/100"
+      },
+      {
+        "t": 23350,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23350 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 23400,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23400 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23450,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23450 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23500,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23500 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23530,
+        "done": 80,
+        "kind": "stall",
+        "line": "[greed_coop] dense stall-recover t=23530 done=80/100 released=0 evacuate=15 pending=18"
+      },
+      {
+        "t": 23550,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23550 who=[] done=80/100"
+      },
+      {
+        "t": 23600,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23600 who=[] done=80/100"
+      },
+      {
+        "t": 23650,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23650 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23700,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23700 who=[] done=80/100"
+      },
+      {
+        "t": 23750,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23750 who=[] done=80/100"
+      },
+      {
+        "t": 23800,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=23800 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 23800,
+        "done": 80,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-watchdog) t=23800 pack=155 since=2000 done=80/100"
+      },
+      {
+        "t": 24200,
+        "done": 80,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=24200 done=80/100 carry=2 approach=0"
+      },
+      {
+        "t": 24300,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=24300 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 24350,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=24350 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 24400,
+        "done": 80,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=24400 who=['Bluestreak'] done=80/100"
+      }
+    ],
+    "event_head": [
+      {
+        "t": 2537,
+        "done": 54,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=2537 done=54/100 carry=3 approach=0"
+      },
+      {
+        "t": 2564,
+        "done": 55,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (progress) t=2564 done=55/100"
+      },
+      {
+        "t": 3218,
+        "done": 56,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=3218 done=56/100 carry=3 approach=0"
+      },
+      {
+        "t": 3238,
+        "done": 57,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (progress) t=3238 done=57/100"
+      },
+      {
+        "t": 3838,
+        "done": 57,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=3838 done=57/100 carry=3 approach=0"
+      },
+      {
+        "t": 3950,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=3950 who=[] done=57/100"
+      },
+      {
+        "t": 4000,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=4000 who=['Hound'] done=57/100"
+      },
+      {
+        "t": 4050,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=4050 who=['Hound'] done=57/100"
+      },
+      {
+        "t": 4100,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=4100 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4150,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=4150 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4200,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=4200 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4250,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4250 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4300,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4300 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4350,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4350 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4400,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4400 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4450,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4450 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4500,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4500 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4550,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4550 who=['Megatron', 'Jazz'] done=57/100"
+      },
+      {
+        "t": 4600,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=4600 who=['Ratchet', 'Hound', 'Sunstreaker', 'Smokescreen'] done=57/100"
+      },
+      {
+        "t": 4650,
+        "done": 57,
+        "kind": "off",
+        "line": "[greed_coop] serial-mode OFF (mid-pack-escalate) t=4650 pack=155 since=812 done=57/100"
+      },
+      {
+        "t": 5050,
+        "done": 57,
+        "kind": "on",
+        "line": "[greed_coop] serial-mode ON (stall) t=5050 done=57/100 carry=3 approach=0"
+      },
+      {
+        "t": 5150,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=5150 who=['Smokescreen', 'Sunstreaker'] done=57/100"
+      },
+      {
+        "t": 5200,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=5200 who=['Smokescreen', 'Sunstreaker'] done=57/100"
+      },
+      {
+        "t": 5250,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=5250 who=['Sunstreaker', 'Smokescreen'] done=57/100"
+      },
+      {
+        "t": 5300,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=5300 who=['Sunstreaker', 'Smokescreen'] done=57/100"
+      },
+      {
+        "t": 5350,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=5350 who=['Sunstreaker', 'Smokescreen'] done=57/100"
+      },
+      {
+        "t": 5400,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat shove t=5400 who=['Sunstreaker', 'Smokescreen'] done=57/100"
+      },
+      {
+        "t": 5400,
+        "done": 57,
+        "kind": "midrot",
+        "line": "[greed_coop] mid-rotate peel t=5400 who=Bluestreak done=57/100"
+      },
+      {
+        "t": 5450,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=5450 who=['Prowl', 'Hound', 'Sunstreaker'] done=57/100"
+      },
+      {
+        "t": 5500,
+        "done": 57,
+        "kind": "tube",
+        "line": "[greed_coop] serial tube-squat mid-hold t=5500 who=['Prowl', 'Hound', 'Sunstreaker'] done=57/100"
+      }
+    ],
+    "freeze_dbg": [],
+    "last_dbg": [
+      "[greed_coop] serial-dbg lead=Jazz pos=(4, 19) goal=(9, 17) path=11 stuck=5 since_unload=500 ttl=0 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(8, 20) goal=(9, 17) path=6 stuck=48 since_unload=1000 ttl=96 moved=Bluestreak on_pad=0 pad_who=None nxt_who=Bluestreak st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Jazz pos=(9, 20) goal=(9, 17) path=5 stuck=0 since_unload=1500 ttl=48 moved=Jazz on_pad=0 pad_who=None nxt_who=Smokescreen st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(10, 20) goal=(9, 17) path=4 stuck=0 since_unload=2000 ttl=2 moved=Bluestreak on_pad=0 pad_who=None nxt_who=Bluestreak st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(4, 19) goal=(9, 17) path=11 stuck=2 since_unload=100 ttl=93 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Jazz pos=(4, 19) goal=(9, 17) path=11 stuck=5 since_unload=600 ttl=0 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(9, 20) goal=(9, 17) path=5 stuck=48 since_unload=1100 ttl=96 moved=Bluestreak on_pad=0 pad_who=None nxt_who=Bluestreak st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Jazz pos=(10, 20) goal=(9, 17) path=4 stuck=44 since_unload=1600 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Smokescreen st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(5, 19) goal=(9, 17) path=10 stuck=36 since_unload=200 ttl=96 moved=Bluestreak on_pad=0 pad_who=None nxt_who=Bluestreak st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Jazz pos=(4, 19) goal=(9, 17) path=11 stuck=5 since_unload=700 ttl=0 moved=Jazz on_pad=0 pad_who=None nxt_who=None st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Smokescreen pos=(10, 20) goal=(9, 17) path=4 stuck=48 since_unload=1200 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Bluestreak st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100",
+      "[greed_coop] serial-dbg lead=Jazz pos=(10, 20) goal=(9, 17) path=4 stuck=50 since_unload=1700 ttl=0 moved=None on_pad=0 pad_who=None nxt_who=Smokescreen st=(9, 16) st_who=None pads=[(9, 17)] dest=Beijing carry=True n_carry=2 done=80/100"
+    ],
+    "dbg_parsed_tail": [],
+    "timeline_compact": [
+      {
+        "t": 500,
+        "done": 17,
+        "src": "  [SYN_19951/gcm] t=500 done=17/100 carry=3 approach=0 mcts=0 xfmr=0 rules=500 replan=66 temp=0 rrsc=500 meet=48 gap=42 "
+      },
+      {
+        "t": 1000,
+        "done": 34,
+        "src": "  [SYN_19951/gcm] t=1000 done=34/100 carry=2 approach=1 mcts=0 xfmr=0 rules=1000 replan=133 temp=0 rrsc=1000 meet=96 gap"
+      },
+      {
+        "t": 1500,
+        "done": 39,
+        "src": "  [SYN_19951/gcm] t=1500 done=39/100 carry=3 approach=0 mcts=0 xfmr=0 rules=1500 replan=239 temp=0 rrsc=1500 meet=154 ga"
+      },
+      {
+        "t": 2000,
+        "done": 54,
+        "src": "  [SYN_19951/gcm] t=2000 done=54/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2000 replan=351 temp=0 rrsc=2000 meet=209 ga"
+      },
+      {
+        "t": 2500,
+        "done": 54,
+        "src": "  [SYN_19951/gcm] t=2500 done=54/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2500 replan=605 temp=0 rrsc=2500 meet=273 ga"
+      },
+      {
+        "t": 2564,
+        "done": 55,
+        "src": "[greed_coop] serial-mode OFF (progress) t=2564 done=55/100"
+      },
+      {
+        "t": 3000,
+        "done": 56,
+        "src": "  [SYN_19951/gcm] t=3000 done=56/100 carry=3 approach=0 mcts=0 xfmr=0 rules=2974 replan=844 temp=0 rrsc=3000 meet=381 ga"
+      },
+      {
+        "t": 3238,
+        "done": 57,
+        "src": "[greed_coop] serial-mode OFF (progress) t=3238 done=57/100"
+      },
+      {
+        "t": 3838,
+        "done": 57,
+        "src": "[greed_coop] serial-mode ON (stall) t=3838 done=57/100 carry=3 approach=0"
+      },
+      {
+        "t": 4340,
+        "done": 57,
+        "src": "[greed_coop] livelock-AI t=4340 stall=1102 score=0.74 freeze=0.92 cblock=0.00 done=57/100 released=0 escape=9 crit=19 no"
+      },
+      {
+        "t": 4886,
+        "done": 57,
+        "src": "[greed_coop] corridor-unlock soft t=4886 stall=1648 score=0.56 freeze=0.69 cblock=0.00 done=57/100 released=0 escape=3 c"
+      },
+      {
+        "t": 5400,
+        "done": 57,
+        "src": "[greed_coop] serial tube-squat shove t=5400 who=['Sunstreaker', 'Smokescreen'] done=57/100"
+      },
+      {
+        "t": 6000,
+        "done": 59,
+        "src": "  [SYN_19951/gcm] t=6000 done=59/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4343 replan=1466 temp=0 rrsc=6000 meet=645 g"
+      },
+      {
+        "t": 6500,
+        "done": 61,
+        "src": "  [SYN_19951/gcm] t=6500 done=61/100 carry=3 approach=0 mcts=0 xfmr=0 rules=4843 replan=1674 temp=0 rrsc=6500 meet=733 g"
+      },
+      {
+        "t": 7000,
+        "done": 61,
+        "src": "  [SYN_19951/gcm] t=7000 done=61/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5024 replan=1749 temp=0 rrsc=7000 meet=778 g"
+      },
+      {
+        "t": 7500,
+        "done": 61,
+        "src": "  [SYN_19951/gcm] t=7500 done=61/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5024 replan=1749 temp=0 rrsc=7500 meet=778 g"
+      },
+      {
+        "t": 8000,
+        "done": 61,
+        "src": "  [SYN_19951/gcm] t=8000 done=61/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5424 replan=1971 temp=0 rrsc=8000 meet=837 g"
+      },
+      {
+        "t": 8500,
+        "done": 61,
+        "src": "  [SYN_19951/gcm] t=8500 done=61/100 carry=3 approach=0 mcts=0 xfmr=0 rules=5424 replan=1971 temp=0 rrsc=8500 meet=837 g"
+      },
+      {
+        "t": 9000,
+        "done": 70,
+        "src": "  [SYN_19951/gcm] t=9000 done=70/100 carry=0 approach=2 mcts=0 xfmr=0 rules=5723 replan=2031 temp=0 rrsc=9000 meet=872 g"
+      },
+      {
+        "t": 9412,
+        "done": 76,
+        "src": "[greed_coop] livelock-AI t=9412 stall=146 score=0.75 freeze=0.77 cblock=0.00 done=76/100 released=1 escape=6 crit=12 nop"
+      },
+      {
+        "t": 9874,
+        "done": 77,
+        "src": "[greed_coop] serial-mode OFF (progress) t=9874 done=77/100"
+      },
+      {
+        "t": 10000,
+        "done": 79,
+        "src": "  [SYN_19951/gcm] t=10000 done=79/100 carry=2 approach=1 mcts=0 xfmr=0 rules=6716 replan=2231 temp=0 rrsc=10000 meet=103"
+      },
+      {
+        "t": 10500,
+        "done": 79,
+        "src": "  [SYN_19951/gcm] t=10500 done=79/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7216 replan=2346 temp=0 rrsc=10500 meet=115"
+      },
+      {
+        "t": 11000,
+        "done": 79,
+        "src": "  [SYN_19951/gcm] t=11000 done=79/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7259 replan=2347 temp=0 rrsc=11000 meet=116"
+      },
+      {
+        "t": 11500,
+        "done": 79,
+        "src": "  [SYN_19951/gcm] t=11500 done=79/100 carry=3 approach=0 mcts=0 xfmr=0 rules=7408 replan=2380 temp=0 rrsc=11500 meet=119"
+      },
+      {
+        "t": 11720,
+        "done": 80,
+        "src": "[greed_coop] livelock-AI t=11720 stall=190 score=0.79 freeze=0.54 cblock=0.50 done=80/100 released=1 escape=6 crit=6 nop"
+      },
+      {
+        "t": 12250,
+        "done": 80,
+        "src": "[greed_coop] serial tube-squat shove t=12250 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 12750,
+        "done": 80,
+        "src": "[greed_coop] serial tube-squat mid-hold t=12750 who=[] done=80/100"
+      },
+      {
+        "t": 13250,
+        "done": 80,
+        "src": "[greed_coop] serial tube-squat mid-hold t=13250 who=['Bluestreak', 'Optimus', 'Megatron'] done=80/100"
+      },
+      {
+        "t": 13750,
+        "done": 80,
+        "src": "[greed_coop] serial tube-squat mid-hold t=13750 who=['Bluestreak', 'Optimus'] done=80/100"
+      },
+      {
+        "t": 14260,
+        "done": 80,
+        "src": "[greed_coop] livelock-AI t=14260 stall=330 score=0.77 freeze=0.92 cblock=0.00 done=80/100 released=1 escape=6 crit=13 no"
+      },
+      {
+        "t": 14800,
+        "done": 80,
+        "src": "[greed_coop] serial tube-squat shove t=14800 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 15300,
+        "done": 80,
+        "src": "[greed_coop] serial tube-squat mid-hold t=15300 who=['Bluestreak'] done=80/100"
+      },
+      {
+        "t": 15800,
+        "done": 80,
+        "src": "[greed_coop] mid-corridor shove t=15800 who=Bluestreak to=(10, 18) done=80/100"
+      },
+      {
+        "t": 16300,
+        "done": 80,
+        "src": "[greed_coop] serial tube-squat mid-hold t=16300 who=['Bluestreak', 'Optimus'] done=80/100"
+      }
+    ],
+    "wall_budget": 120.0,
+    "sim_budget": 40000
+  }
+]

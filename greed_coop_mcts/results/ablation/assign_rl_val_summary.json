@@ -1,0 +1,21 @@
+{
+  "n_maps": 120,
+  "rule": {
+    "maps": 120,
+    "n_urgent": 1440,
+    "n_urgent_timeout": 142,
+    "urgent_timeout_rate": 0.098611,
+    "urgent_avg_overtime": 109.683,
+    "full100": 120
+  },
+  "assign_rl": {
+    "maps": 120,
+    "n_urgent": 1440,
+    "n_urgent_timeout": 567,
+    "urgent_timeout_rate": 0.39375,
+    "urgent_avg_overtime": 1410.021,
+    "full100": 120
+  },
+  "rel_timeout_reduction": -2.992962,
+  "hit_20pct": false
+}

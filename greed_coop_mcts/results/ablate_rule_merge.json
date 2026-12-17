@@ -1,0 +1,129 @@
+{
+  "created_at": "2026-11-05 11:55:06",
+  "wall_timeout": 300.0,
+  "max_sim_time": 15000,
+  "rows": [
+    {
+      "slot": 3,
+      "variant": "merged",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 3,
+      "variant": "legacy",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 10,
+      "variant": "merged",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 10,
+      "variant": "legacy",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 11,
+      "variant": "merged",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 11,
+      "variant": "legacy",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 12,
+      "variant": "merged",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 12,
+      "variant": "legacy",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 17,
+      "variant": "merged",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    },
+    {
+      "slot": 17,
+      "variant": "legacy",
+      "error": "TypeError:solve() got an unexpected keyword argument 'result_tag'",
+      "wall_seconds": 0.0
+    }
+  ],
+  "summary": [
+    {
+      "slot": 3,
+      "merged_done": null,
+      "legacy_done": null,
+      "merged_sim": null,
+      "legacy_sim": null,
+      "delta_sim": null,
+      "merged_wall": 0.0,
+      "legacy_wall": 0.0,
+      "merged_ok": null,
+      "legacy_ok": null
+    },
+    {
+      "slot": 10,
+      "merged_done": null,
+      "legacy_done": null,
+      "merged_sim": null,
+      "legacy_sim": null,
+      "delta_sim": null,
+      "merged_wall": 0.0,
+      "legacy_wall": 0.0,
+      "merged_ok": null,
+      "legacy_ok": null
+    },
+    {
+      "slot": 11,
+      "merged_done": null,
+      "legacy_done": null,
+      "merged_sim": null,
+      "legacy_sim": null,
+      "delta_sim": null,
+      "merged_wall": 0.0,
+      "legacy_wall": 0.0,
+      "merged_ok": null,
+      "legacy_ok": null
+    },
+    {
+      "slot": 12,
+      "merged_done": null,
+      "legacy_done": null,
+      "merged_sim": null,
+      "legacy_sim": null,
+      "delta_sim": null,
+      "merged_wall": 0.0,
+      "legacy_wall": 0.0,
+      "merged_ok": null,
+      "legacy_ok": null
+    },
+    {
+      "slot": 17,
+      "merged_done": null,
+      "legacy_done": null,
+      "merged_sim": null,
+      "legacy_sim": null,
+      "delta_sim": null,
+      "merged_wall": 0.0,
+      "legacy_wall": 0.0,
+      "merged_ok": null,
+      "legacy_ok": null
+    }
+  ]
+}

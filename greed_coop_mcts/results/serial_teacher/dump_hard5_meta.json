@@ -1,0 +1,39 @@
+{
+  "rows": [
+    {
+      "idx": 13541,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.083333
+    },
+    {
+      "idx": 18665,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.083333
+    },
+    {
+      "idx": 14613,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.166667
+    },
+    {
+      "idx": 19426,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.25
+    },
+    {
+      "idx": 19431,
+      "done": 100,
+      "total": 100,
+      "n_serial_steps": 6,
+      "to": 0.416667
+    }
+  ]
+}

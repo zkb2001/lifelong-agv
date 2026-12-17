@@ -1,0 +1,13 @@
+{
+  "set": "all10k",
+  "n_ids": 10000,
+  "n_rows": 10000,
+  "ok": 9984,
+  "valid_incomplete": 14,
+  "invalid": 1,
+  "error": 1,
+  "skip_traj": true,
+  "workers": 8,
+  "jsonl": "greed_coop_mcts\\results\\bench_10k_post_refactor.jsonl",
+  "elapsed_min": 308.54
+}

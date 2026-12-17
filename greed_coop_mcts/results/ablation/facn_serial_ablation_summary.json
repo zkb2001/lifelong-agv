@@ -1,0 +1,62 @@
+{
+  "n_rows": 102,
+  "table": [
+    {
+      "variant": "full",
+      "suite": "syn30",
+      "regime": "easy",
+      "maps": 34,
+      "full100": "34/34",
+      "VALID": "34/34",
+      "avg_done": 100.0,
+      "avg_sim_full": 890.0,
+      "avg_wall_full": 16.4,
+      "avg_sim_all": 890.0,
+      "avg_wall_all": 16.4,
+      "n_full": 34
+    },
+    {
+      "variant": "full",
+      "suite": "syn30",
+      "regime": "medium",
+      "maps": 34,
+      "full100": "34/34",
+      "VALID": "34/34",
+      "avg_done": 100.0,
+      "avg_sim_full": 1576.1,
+      "avg_wall_full": 16.1,
+      "avg_sim_all": 1576.1,
+      "avg_wall_all": 16.1,
+      "n_full": 34
+    },
+    {
+      "variant": "full",
+      "suite": "syn30",
+      "regime": "hard",
+      "maps": 34,
+      "full100": "34/34",
+      "VALID": "34/34",
+      "avg_done": 100.0,
+      "avg_sim_full": 3230.1,
+      "avg_wall_full": 39.0,
+      "avg_sim_all": 3230.1,
+      "avg_wall_all": 39.0,
+      "n_full": 34
+    },
+    {
+      "variant": "full",
+      "suite": "syn30",
+      "regime": "ALL",
+      "maps": 102,
+      "full100": "102/102",
+      "VALID": "102/102",
+      "avg_done": 100.0,
+      "avg_sim_full": 1898.7,
+      "avg_wall_full": 23.8,
+      "avg_sim_all": 1898.7,
+      "avg_wall_all": 23.8,
+      "n_full": 102
+    }
+  ],
+  "jsonl": "greed_coop_mcts\\results\\ablation\\post_cleanup_syn100.jsonl"
+}
